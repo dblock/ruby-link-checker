@@ -1,3 +1,7 @@
+### 0.7.1 (Next)
+
+* Your contribution here.
+
 ### 0.7.0 (2026/11/29)
 
 * [#59](https://github.com/dblock/ruby-link-checker/pull/59): Added `check_fragments` (enabled by default) to fail links whose page lacks the `#fragment`, with `result.missing_fragment`, and `fragments_to_skip` for anchors added by JavaScript; links with a fragment are requested with `GET` - [@dblock](https://github.com/dblock).
