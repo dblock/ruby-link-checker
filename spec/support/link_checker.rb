@@ -912,7 +912,7 @@ shared_context 'a link checker' do
         outcome: :success, reason: 'HTTP 200', permanent_redirect: true,
         redirects: [{ url: url, code: 301, to: 'https://www.example.org/moved' }],
         blocked: false, challenge: nil, cached: false, error: nil, error_type: nil, missing_fragment: nil,
-        options: { location: 'page.html' }
+        rewritten_urls: [], options: { location: 'page.html' }
       }
     end
 

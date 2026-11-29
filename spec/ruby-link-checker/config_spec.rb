@@ -60,6 +60,24 @@ describe LinkChecker::Config do
         end
       end
 
+      context 'url_rewrites' do
+        it 'is empty by default' do
+          expect(LinkChecker.config.url_rewrites).to eq []
+        end
+
+        it 'treats nil as no rewrites' do
+          LinkChecker.config.url_rewrites = nil
+          expect(LinkChecker.config.url_rewrites).to eq []
+        end
+
+        it 'rejects invalid rules' do
+          expect { LinkChecker.config.url_rewrites = [{ match: /x/ }] }.to raise_error(
+            ArgumentError, /Invalid url_rewrites/
+          )
+          expect { LinkChecker.config.url_rewrites = LinkChecker::UrlRewrites::NPM }.to raise_error ArgumentError
+        end
+      end
+
       context 'follow_meta_refresh' do
         it 'is disabled by default' do
           expect(LinkChecker.config.follow_meta_refresh).to be false

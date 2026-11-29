@@ -10,10 +10,10 @@ module LinkChecker
 
         def _run!
           client = checker._client_for(uri)
-          headers = ::Protocol::HTTP::Headers[
-            checker.request_headers_for(uri).map { |key, value| [key.downcase, value] }
+          request_headers = ::Protocol::HTTP::Headers[
+            checker.request_headers_for(uri, headers).map { |key, value| [key.downcase, value] }
           ]
-          request = ::Protocol::HTTP::Request[method, uri.request_uri, headers]
+          request = ::Protocol::HTTP::Request[method, uri.request_uri, request_headers]
           response = _call(client, request)
           result! Result.new(uri, method, original_uri, request, response, options, body: _read_body(response))
         rescue StandardError => e

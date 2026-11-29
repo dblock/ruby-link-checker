@@ -6,8 +6,11 @@ module LinkChecker
 
     attr_reader :result, :uri, :original_uri
 
-    def initialize(checker, task_klass, uri, methods, options = {})
+    def initialize(checker, task_klass, uri, methods, options = {}, headers: {})
       @uri = uri
+      # The headers of a URL rewrite are only sent to its host, never to the hosts that it redirects to.
+      @headers = headers
+      @headers_host = checker._host_key(uri)
       @retries_left = checker.retries
       @rate_limit_retries_left = checker.rate_limit_retries
       @retry_count = 0
@@ -97,6 +100,7 @@ module LinkChecker
     def _queue_task(uri, method, original_uri, options = {}, delay: 0)
       task = new_task(uri, method, original_uri, options)
       task.delay = delay
+      task.headers = @headers if @headers.any? && checker._host_key(uri) == @headers_host
       task.on :result do |result|
         _handle_result result
       end

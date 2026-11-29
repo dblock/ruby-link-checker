@@ -4,7 +4,7 @@ require 'socket'
 module LinkChecker
   class Result
     attr_accessor :uri, :result_uri, :method, :options, :checker
-    attr_writer :cached, :blocked, :redirects
+    attr_writer :cached, :blocked, :redirects, :rewritten_uris
     # The fragment that the final page doesn't contain, without the leading #, or nil.
     attr_accessor :missing_fragment
     # The target of the page's <meta http-equiv="refresh"> when it isn't a valid HTTP(S) URL, or nil.
@@ -120,6 +120,11 @@ module LinkChecker
       nil
     end
 
+    # The URLs that a url_rewrites rule rewrote the submitted URL to and that were checked instead, or [].
+    def rewritten_uris
+      @rewritten_uris || []
+    end
+
     # The redirect hops that led to this result, oldest first.
     def redirects
       @redirects || []
@@ -186,6 +191,7 @@ module LinkChecker
         error: error&.message,
         error_type: error_type,
         missing_fragment: missing_fragment,
+        rewritten_urls: rewritten_uris.map(&:to_s),
         options: options
       }
     end

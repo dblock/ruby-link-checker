@@ -207,6 +207,7 @@ RSpec/SpecFilePathFormat:
     - 'spec/ruby-link-checker/result_error_spec.rb'
     - 'spec/ruby-link-checker/result_spec.rb'
     - 'spec/ruby-link-checker/task_spec.rb'
+    - 'spec/ruby-link-checker/url_rewrites_spec.rb'
     - 'spec/ruby-link-checker/tasks_spec.rb'
     - 'spec/ruby-link-checker/typhoeus/hydra/checker_spec.rb'
     - 'spec/ruby-link-checker/version_spec.rb'

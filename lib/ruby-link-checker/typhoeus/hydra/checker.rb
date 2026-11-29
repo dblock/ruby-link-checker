@@ -9,7 +9,7 @@ module LinkChecker
               followlocation: false,
               timeout: checker.timeout,
               connecttimeout: checker.connecttimeout,
-              headers: checker.request_headers_for(uri)
+              headers: checker.request_headers_for(uri, headers)
             }
           )
           request.on_complete do |response|

@@ -12,7 +12,7 @@ module LinkChecker
     IDENTITY_EXCLUDED_ATTRIBUTES = %i[
       logger cache deduplicate blocked_status_codes detect_challenges max_concurrency_per_host min_host_interval
       rate_limit_retries rate_limit_status_codes rate_limit_backoff max_rate_limit_delay
-      check_fragments fragments_to_skip follow_meta_refresh
+      check_fragments fragments_to_skip follow_meta_refresh url_rewrites
     ].freeze
 
     attr_reader :results
@@ -39,34 +39,14 @@ module LinkChecker
     end
 
     def check(uri, options = {})
-      body = _body_required?(uri)
-      return execute_check(uri, options, body: body) unless deduplicate || @cache_store
+      rewrite = _url_rewrite(uri)
+      rewrite ? _check_rewrite(uri, options, rewrite) : _check(uri, options)
+    end
 
-      key = request_key(uri)
-      return execute_check(uri, options, body: body) unless key
-
-      subscriber = [uri.to_s.dup, options]
-      # A check that reads the page also answers links that don't need it.
-      if deduplicate && (entry = @pending[[key, true]] || (@pending[[key, false]] unless body))
-        entry[:subscribers] << subscriber
-        entry[:events].each { |event, result| deliver(event, copy_result(result, subscriber), subscriber) }
-        return
-      end
-
-      cached_result = @successful[key] if deduplicate
-      cached_result = nil if body && cached_result && !cached_result.body_checked?
-      cached_result ||= @cache_store&.fetch(key, uri)
-      if cached_result&.success? && (!body || cached_result.body_checked?)
-        @successful[key] ||= cached_result if deduplicate
-        return publish_cached(:success, cached_result, subscriber)
-      end
-      return publish_cached(:blocked, cached_result, subscriber) if blocked_result?(cached_result)
-
-      entry = { subscribers: [subscriber], events: [] }
-      @pending[[key, body]] = entry if deduplicate
-      execute_check(uri, options, body: body) do |event, result|
-        handle_shared_result(key, [key, body], entry, uri, event, result)
-      end
+    # Request headers for uri: the user-agent, then global headers, then every matching host_headers entry, then the
+    # headers of a URL rewrite. Later values replace earlier ones with the same case-insensitive name.
+    def request_headers_for(uri, rewrite_headers = {})
+      _merge_headers([{ 'User-Agent' => user_agent }, headers] + _matching_host_headers(uri) + [rewrite_headers])
     end
 
     # Finishes a run. Checkers that queue requests run them first; Net::HTTP checks links as they are submitted.
@@ -85,12 +65,6 @@ module LinkChecker
       return true if blocked_status_codes.include?(result.code)
 
       detect_challenges && result.challenge?
-    end
-
-    # Request headers for uri: the user-agent, then global headers, then every matching host_headers entry.
-    # Later values replace earlier ones with the same case-insensitive name.
-    def request_headers_for(uri)
-      _merge_headers([{ 'User-Agent' => user_agent }, headers] + _matching_host_headers(uri))
     end
 
     # The host that per-host limits apply to, or nil when the URI has none.
@@ -144,6 +118,84 @@ module LinkChecker
 
     private
 
+    # Checks uri, sending rewrite headers, and delivers its events to sink, or publishes them without one.
+    def _check(uri, options, headers: {}, sink: nil)
+      body = _body_required?(uri)
+      return execute_check(uri, options, body: body, headers: headers, sink: sink) unless deduplicate || @cache_store
+
+      key = request_key(uri, headers)
+      return execute_check(uri, options, body: body, headers: headers, sink: sink) unless key
+
+      subscriber = [uri.to_s.dup, options, sink]
+      # A check that reads the page also answers links that don't need it.
+      if deduplicate && (entry = @pending[[key, true]] || (@pending[[key, false]] unless body))
+        entry[:subscribers] << subscriber
+        entry[:events].each { |event, result| deliver(event, copy_result(result, subscriber), subscriber) }
+        return
+      end
+
+      cached_result = @successful[key] if deduplicate
+      cached_result = nil if body && cached_result && !cached_result.body_checked?
+      cached_result ||= @cache_store&.fetch(key, uri)
+      if cached_result&.success? && (!body || cached_result.body_checked?)
+        @successful[key] ||= cached_result if deduplicate
+        return publish_cached(:success, cached_result, subscriber)
+      end
+      return publish_cached(:blocked, cached_result, subscriber) if blocked_result?(cached_result)
+
+      entry = { subscribers: [subscriber], events: [] }
+      @pending[[key, body]] = entry if deduplicate
+      execute_check(uri, options, body: body, headers: headers) do |event, result|
+        handle_shared_result(key, [key, body], entry, uri, headers, event, result)
+      end
+    end
+
+    # The rewrite of uri by the first url_rewrites rule that matches it, or nil.
+    def _url_rewrite(uri)
+      return if url_rewrites.empty?
+
+      parsed = URI(uri.to_s)
+      UrlRewrites.rewrite(url_rewrites, parsed) if %w[http https].include?(parsed.scheme)
+    rescue URI::InvalidURIError
+      nil
+    end
+
+    # Checks the targets of a rewrite instead of uri. The link succeeds when every target succeeds, and otherwise
+    # reports the first target that didn't, or the result of uri itself with fallback. The :result events of targets
+    # are replaced by one for the reported result, and other events, such as :retry, are forwarded.
+    def _check_rewrite(uri, options, rewrite)
+      rewritten = rewrite.targets.map(&:uri).freeze
+      logger.info "#{uri} : rewritten to #{rewritten.join(', ')}"
+      report = lambda do |event, result|
+        publish(event, result.dup.tap do |copy|
+          copy.uri = URI(uri.to_s)
+          copy.options = options
+          copy.rewritten_uris = rewritten
+        end)
+      end
+      outcomes = Array.new(rewrite.targets.size)
+      rewrite.targets.each_with_index do |target, index|
+        _check(target.uri.to_s, options, headers: target.headers, sink: lambda do |event, result|
+          next if event == :result
+          next report.call(event, result) unless OUTCOME_EVENTS.include?(event)
+
+          outcomes[index] = [event, result]
+          _finish_rewrite(uri, options, rewrite, outcomes, report) if outcomes.all?
+        end)
+      end
+    end
+
+    def _finish_rewrite(uri, options, rewrite, outcomes, report)
+      event, result = outcomes.find { |outcome, _result| outcome != :success } || outcomes.first
+      if event != :success && rewrite.fallback
+        logger.info "#{uri} : rewrite failed, checking #{uri}"
+        return _check(uri, options, sink: report)
+      end
+
+      report.call(:result, result)
+      report.call(event, result)
+    end
+
     def _finish_run
       prune_cache! if @cache_store&.prune?
     end
@@ -174,15 +226,16 @@ module LinkChecker
       Process.clock_gettime(Process::CLOCK_MONOTONIC)
     end
 
-    def execute_check(uri, options, body: false, &handler)
+    def execute_check(uri, options, body: false, headers: {}, sink: nil, &handler)
       tasks = Tasks.new(
         self,
         task_klass,
         uri,
         body ? _body_methods : methods,
-        options
+        options,
+        headers: headers
       )
-      subscriber = [uri.to_s, options]
+      subscriber = [uri.to_s, options, sink]
       tasks.on do |event, *args|
         handler ? handler.call(event, *args) : deliver(event, args.first, subscriber)
       end
@@ -206,7 +259,8 @@ module LinkChecker
           event = :failure
         end
       end
-      publish(event, result)
+      sink = subscriber[2]
+      sink ? sink.call(event, result) : publish(event, result)
     end
 
     def publish(event, result)
@@ -217,14 +271,14 @@ module LinkChecker
       callback(:complete, result) if outcome
     end
 
-    def handle_shared_result(key, pending_key, entry, uri, event, result)
+    def handle_shared_result(key, pending_key, entry, uri, headers, event, result)
       entry[:events] << [event, result]
       subscribers = entry[:subscribers].dup
       # Find the page's fragment targets once, rather than for every copy.
       result.anchors if check_fragments && event == :success
       if OUTCOME_EVENTS.include?(event)
         @pending.delete(pending_key) if @pending[pending_key].equal?(entry)
-        if %i[success blocked].include?(event) && request_key(uri) == key
+        if %i[success blocked].include?(event) && request_key(uri, headers) == key
           if deduplicate && event == :success && (result.body_checked? || !@successful[key]&.body_checked?)
             @successful[key] = result
           end
@@ -292,11 +346,11 @@ module LinkChecker
         copy.uri = URI(subscriber.first)
         # Without redirects, the final URL is the submitted one, including its own fragment.
         copy.result_uri = result.redirects.empty? ? URI(subscriber.first) : result.result_uri.dup
-        copy.options = subscriber.last
+        copy.options = subscriber[1]
       end
     end
 
-    def request_key(uri)
+    def request_key(uri, rewrite_headers = {})
       parsed = URI(uri.to_s)
       return unless %w[http https].include?(parsed.scheme) && parsed.host && !parsed.userinfo
 
@@ -307,7 +361,8 @@ module LinkChecker
       attributes += %i[timeout connecttimeout read_timeout open_timeout protocol].select { |key| respond_to?(key) }
       settings = attributes.to_h { |key| [key, send(key)] }
       # Only the headers sent for this URL are part of its identity, so changing the headers of other hosts keeps it.
-      settings[:headers] = _merge_headers([headers] + _matching_host_headers(parsed)).sort_by { |key, _value| key }
+      settings[:headers] = _merge_headers([headers] + _matching_host_headers(parsed) + [rewrite_headers])
+                           .sort_by { |key, _value| key }
       settings.delete(:host_headers)
       Digest::SHA256.hexdigest(JSON.generate([task_klass.name, parsed.to_s, settings]))
     rescue URI::InvalidURIError, JSON::GeneratorError, TypeError
