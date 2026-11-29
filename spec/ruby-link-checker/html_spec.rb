@@ -60,5 +60,61 @@ describe LinkChecker::HTML do
     it 'scans bodies with invalid UTF-8' do
       expect(described_class.anchors((+"<p id=\"ok\">\xFF").force_encoding(Encoding::BINARY))).to eq Set['ok']
     end
+
+    it 'skips noscript, which browsers that run scripts do not parse' do
+      expect(described_class.anchors('<noscript><p id="n"></noscript><p id="kept">')).to eq Set['kept']
+    end
+  end
+
+  describe '.refresh_url' do
+    {
+      '0; url=/next' => '/next',
+      '0;URL=/next' => '/next',
+      '5, url = /next ' => '/next',
+      '0 /next' => '/next',
+      '1.5; url="/a b"c' => '/a b',
+      "0; url='/next'" => '/next',
+      '0; url="/open' => '/open',
+      '0; /next' => '/next',
+      '0; uri=/next' => 'uri=/next',
+      '0; "/quoted"' => '/quoted',
+      '.5; url=/next' => '/next',
+      '  3' => '',
+      '3;' => '',
+      '' => nil,
+      'url=/next' => nil,
+      '-1; url=/next' => nil,
+      '3x; url=/next' => nil
+    }.each do |content, url|
+      it "parses #{content.inspect} as #{url.inspect}" do
+        expect(described_class.refresh_url(content)).to eq url
+      end
+    end
+  end
+
+  describe '.meta_refresh' do
+    it 'finds http-equiv in any case, spacing, and attribute order' do
+      expect(described_class.meta_refresh('<meta content="0;url=/a" HTTP-EQUIV = refresh>')).to eq '/a'
+      expect(described_class.meta_refresh("<meta content='0;url=/b'http-equiv='Refresh'>")).to eq '/b'
+      expect(described_class.meta_refresh('<meta/http-equiv=refresh content=0;url=/c>')).to eq '/c'
+      expect(described_class.meta_refresh('<meta data-http-equiv=refresh content=0;url=/d>')).to be_nil
+    end
+
+    it 'returns the URL of the first valid refresh' do
+      html = '<meta http-equiv="Refresh" content="x"><META HTTP-EQUIV=" refresh " content="0; url=/a">' \
+             '<meta http-equiv="refresh" content="0; url=/b">'
+      expect(described_class.meta_refresh(html)).to eq '/a'
+    end
+
+    it 'stops at a refresh without a URL' do
+      html = '<meta http-equiv="refresh" content="30"><meta http-equiv="refresh" content="0; url=/b">'
+      expect(described_class.meta_refresh(html)).to be_nil
+    end
+
+    it 'ignores other meta elements, refreshes without content, and noscript' do
+      html = '<meta name="refresh" content="0; url=/a"><meta http-equiv="refresh">' \
+             '<noscript><meta http-equiv="refresh" content="0; url=/b"></noscript>'
+      expect(described_class.meta_refresh(html)).to be_nil
+    end
   end
 end

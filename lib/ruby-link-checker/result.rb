@@ -7,6 +7,8 @@ module LinkChecker
     attr_writer :cached, :blocked, :redirects
     # The fragment that the final page doesn't contain, without the leading #, or nil.
     attr_accessor :missing_fragment
+    # The target of the page's <meta http-equiv="refresh"> when it isn't a valid HTTP(S) URL, or nil.
+    attr_accessor :invalid_meta_refresh
 
     def initialize(current_uri, method, original_uri, options = {})
       @uri = original_uri
@@ -15,9 +17,22 @@ module LinkChecker
       @options = options
     end
 
-    # Whether the final response succeeded and, when a fragment was checked, the page contains it.
+    # Whether the final response succeeded, its page doesn't refresh to an invalid URL, and, when a fragment was
+    # checked, the page contains it.
     def success?
-      http_success? && !missing_fragment?
+      http_success? && !missing_fragment? && !invalid_meta_refresh?
+    end
+
+    # Whether the page's <meta http-equiv="refresh"> has an invalid target.
+    def invalid_meta_refresh?
+      !invalid_meta_refresh.nil?
+    end
+
+    # The URL that the page's <meta http-equiv="refresh"> refreshes to, as written, or nil when the page wasn't read.
+    def meta_refresh
+      return @meta_refresh if defined?(@meta_refresh)
+
+      @meta_refresh = body_checked? && HTML.html?(content_type) ? HTML.meta_refresh(body) : nil
     end
 
     # Whether the final response had a 2xx status.
@@ -148,6 +163,7 @@ module LinkChecker
     # A stable, human-readable explanation of the outcome, such as "HTTP 404" or "Cloudflare challenge (HTTP 403)".
     def reason
       return "Missing fragment ##{missing_fragment} (HTTP #{code})" if missing_fragment?
+      return "Invalid meta refresh URL (HTTP #{code})" if invalid_meta_refresh?
 
       name = challenge unless success?
       name ? "#{name} challenge (HTTP #{code})" : "HTTP #{code}"
@@ -187,6 +203,7 @@ module LinkChecker
                    'ERROR'
                  end
       fragment_s = ", missing fragment ##{missing_fragment}" if missing_fragment?
+      fragment_s = ", invalid meta refresh URL #{invalid_meta_refresh}" if invalid_meta_refresh?
       "#{method} #{uri}#{result_uri == uri ? nil : ' (' + result_uri.to_s + ')'} : #{status_s} (#{code}#{fragment_s})"
     end
   end

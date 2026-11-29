@@ -1,6 +1,7 @@
 ### 0.7.0 (Next)
 
 * [#59](https://github.com/dblock/ruby-link-checker/pull/59): Added `check_fragments` (enabled by default) to fail links whose page lacks the `#fragment`, with `result.missing_fragment`, and `fragments_to_skip` for anchors added by JavaScript; links with a fragment are requested with `GET` - [@dblock](https://github.com/dblock).
+* [#60](https://github.com/dblock/ruby-link-checker/pull/60): Follow `<meta http-equiv="refresh">` redirects of pages that were read, and added `follow_meta_refresh` to read every page - [@dblock](https://github.com/dblock).
 * Your contribution here.
 
 ### 0.6.1 (2026/11/23)

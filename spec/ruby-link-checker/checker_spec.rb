@@ -166,6 +166,13 @@ describe LinkChecker::Checker do
       expect(cache.fetch('key', 'https://www.example.org/')).to be_nil
     end
 
+    it 'retains meta refresh hops' do
+      result.redirects = [LinkChecker::Redirect.new(uri: URI('https://www.example.org/'), code: nil, to: URI('https://www.example.org/final'))]
+      cache.store('key', result)
+      restored = cache.fetch('key', 'https://www.example.org/')
+      expect(restored.redirects.map(&:meta_refresh?)).to eq [true]
+    end
+
     it 'retains redirect hops' do
       result.redirects = [LinkChecker::Redirect.new(uri: URI('https://www.example.org/'), code: 301, to: URI('https://www.example.org/final'))]
       cache.store('key', result)

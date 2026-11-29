@@ -22,6 +22,7 @@ A fast Ruby link checker with support for multiple HTTP libraries. Does not pars
   - [Options](#options)
     - [Retries](#retries)
     - [Redirects](#redirects)
+    - [Meta Refresh](#meta-refresh)
     - [Fragments](#fragments)
     - [Retry After](#retry-after)
     - [Retry Policy](#retry-policy)
@@ -242,7 +243,7 @@ checker = LinkChecker::Net::HTTP::Checker.new(retries: 1)
 
 #### Redirects
 
-Checkers follow up to 20 redirects per attempt and detect redirect loops. Relative redirects are resolved against the current response URL. Set `max_redirects` to change the limit, or use `0` to disable redirects.
+Checkers follow up to 20 redirects per attempt, including [meta refreshes](#meta-refresh), and detect redirect loops. Relative redirects are resolved against the current response URL. Set `max_redirects` to change the limit, or use `0` to disable redirects.
 
 ```ruby
 checker = LinkChecker::Typhoeus::Hydra::Checker.new(max_redirects: 10)
@@ -255,6 +256,19 @@ checker.on :success do |result|
   puts "#{result.uri} moved permanently to #{result.result_uri}" if result.permanent_redirect?
 end
 ```
+
+#### Meta Refresh
+
+Pages can redirect with `<meta http-equiv="refresh" content="0; url=/new">` instead of an HTTP redirect. Checkers follow the first valid refresh of an HTML page whose body they read, whatever its delay, and ignore refreshes without a URL, which reload the page itself. The `content` attribute is parsed as in browsers, so `5, URL='/new'` and `0; /new` also redirect. Refreshes inside `<noscript>`, which browsers that run scripts ignore, aren't followed.
+
+Bodies are only read for `GET` requests, such as links whose [fragment](#fragments) is checked, or a `GET` that follows a failed `HEAD`. Set `follow_meta_refresh: true` to request every link with `GET` instead of `HEAD` and read its page, so that every refresh is followed.
+
+```ruby
+checker = LinkChecker::Net::HTTP::Checker.new(follow_meta_refresh: true)
+checker.check('https://www.example.org/old') # follows a meta refresh to /new
+```
+
+A refresh counts as a redirect for `max_redirects` and loop detection, and appears in `result.redirects` as a hop whose `code` is `nil` and whose `meta_refresh?` is `true`; it's never `permanent?`. A refresh to a URL that isn't valid HTTP(S), such as `mailto:`, fails with the page's status code: `result.invalid_meta_refresh?` is `true`, `result.invalid_meta_refresh` is the URL as written, and `result.reason` is `Invalid meta refresh URL (HTTP 200)`.
 
 #### Fragments
 
@@ -399,7 +413,7 @@ The following examples disables `GET` and only makes `HEAD` requests.
 checker = LinkChecker::Net::HTTP::Checker.new(methods: %w[HEAD])
 ```
 
-Links whose [fragments](#fragments) are checked skip `HEAD` and use the remaining methods.
+Links whose [fragments](#fragments) are checked, and every link with [`follow_meta_refresh`](#meta-refresh), skip `HEAD` and use the remaining methods.
 
 #### Deduplication
 
@@ -567,7 +581,7 @@ Events are called with results, which contain the following properties.
 | :reason           | A stable explanation of the outcome, see below.                  |
 | :to_h             | A serializable summary of the result, see below.                 |
 
-`result.reason` is one of `HTTP <status>` (such as `HTTP 404` or `HTTP 403`), `<name> challenge (HTTP <status>)` for an unsuccessful response that carries a known bot challenge (such as `Cloudflare challenge (HTTP 403)`), `Timeout`, `Connection error`, `Missing fragment #<fragment> (HTTP <status>)` for a page without the link's [fragment](#fragments), `Redirect loop`, `Too many redirects`, `Invalid URL`, or `Error (<class name>)` for other errors.
+`result.reason` is one of `HTTP <status>` (such as `HTTP 404` or `HTTP 403`), `<name> challenge (HTTP <status>)` for an unsuccessful response that carries a known bot challenge (such as `Cloudflare challenge (HTTP 403)`), `Timeout`, `Connection error`, `Missing fragment #<fragment> (HTTP <status>)` for a page without the link's [fragment](#fragments), `Invalid meta refresh URL (HTTP <status>)` for a page whose [meta refresh](#meta-refresh) isn't a valid URL, `Redirect loop`, `Too many redirects`, `Invalid URL`, or `Error (<class name>)` for other errors.
 
 `result.to_h` returns a hash with the `url`, `result_url`, `method`, `code` (an integer, or `nil` for errors), `outcome`, `reason`, `redirects` (each with `url`, `code`, and `to`), `permanent_redirect`, `blocked`, `challenge` (the name of a detected bot challenge, such as `Cloudflare`, or `nil`), `cached`, `error` (the error message), `error_type`, `missing_fragment` (see [Fragments](#fragments)), and the `options` passed to `check`. It's suitable for JSON reports when those options are.
 
@@ -587,7 +601,7 @@ See [benchmarks/check.rb](benchmarks/check.rb) for a script comparing the perfor
 bundle exec ruby -Ilib benchmarks/check.rb
 ```
 
-See [benchmarks/html.rb](benchmarks/html.rb) for a script that measures scanning pages for [fragments](#fragments) without network requests.
+See [benchmarks/html.rb](benchmarks/html.rb) for a script that measures scanning pages for [fragments](#fragments) and [meta refreshes](#meta-refresh) without network requests.
 
 ```
 bundle exec ruby -Ilib benchmarks/html.rb

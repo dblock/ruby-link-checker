@@ -12,7 +12,7 @@ module LinkChecker
     IDENTITY_EXCLUDED_ATTRIBUTES = %i[
       logger cache deduplicate blocked_status_codes detect_challenges max_concurrency_per_host min_host_interval
       rate_limit_retries rate_limit_status_codes rate_limit_backoff max_rate_limit_delay
-      check_fragments fragments_to_skip
+      check_fragments fragments_to_skip follow_meta_refresh
     ].freeze
 
     attr_reader :results
@@ -236,6 +236,8 @@ module LinkChecker
 
     # Whether checking uri needs the page body, which HEAD requests don't return.
     def _body_required?(uri)
+      return true if follow_meta_refresh
+
       parsed = URI(uri.to_s)
       check_fragments && !_fragment_target(parsed, parsed.fragment).nil?
     rescue URI::InvalidURIError
