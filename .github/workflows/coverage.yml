@@ -5,6 +5,8 @@ on:
     branches:
       - main
   pull_request:
+permissions:
+  contents: read
 jobs:
   coverage:
     runs-on: ubuntu-latest
@@ -14,11 +16,10 @@ jobs:
         with:
           ruby-version: 3.4
           bundler-cache: true
-      - name: Run tests with coverage
+      - name: Run Tests With Coverage
         run: bundle exec rake spec
-      - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v5
+      - name: Upload Coverage to Coveralls
+        uses: coverallsapp/github-action@v2
         with:
-          files: coverage/.resultset.json
-          fail_ci_if_error: true
-          token: ${{ secrets.CODECOV_TOKEN }}
+          file: coverage/.resultset.json
+          format: simplecov

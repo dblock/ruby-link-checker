@@ -5,6 +5,7 @@
 * [#61](https://github.com/dblock/ruby-link-checker/pull/61): Added `url_rewrites` to check other URLs in place of links, and `LinkChecker::UrlRewrites::NPM` to check npm packages with the npm registry - [@dblock](https://github.com/dblock).
 * [#63](https://github.com/dblock/ruby-link-checker/pull/63): Simplified the README, and updated CONTRIBUTING and UPGRADING - [@dblock](https://github.com/dblock).
 * [#64](https://github.com/dblock/ruby-link-checker/pull/64): Added `benchmarks/features.rb`, fixed `benchmarks/check.rb` on Ruby 4.0, find the anchors of a page shared by deduplicated links once, and skip scanning pages without `http-equiv` for meta refreshes - [@dblock](https://github.com/dblock).
+* [#65](https://github.com/dblock/ruby-link-checker/pull/65): Replaced Codecov with Coveralls, which doesn't require a token - [@dblock](https://github.com/dblock).
 * Your contribution here.
 
 ### 0.6.1 (2026/11/23)
