@@ -71,6 +71,7 @@ describe LinkChecker::Async::HTTP::Checker do
   end
 
   it_behaves_like 'a link checker with per-host limits'
+  it_behaves_like 'a link checker with fragments'
 
   describe AsyncTestLinkChecker::LinkChecker do
     it_behaves_like 'a link checker'

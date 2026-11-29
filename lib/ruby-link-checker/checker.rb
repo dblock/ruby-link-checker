@@ -12,6 +12,7 @@ module LinkChecker
     IDENTITY_EXCLUDED_ATTRIBUTES = %i[
       logger cache deduplicate blocked_status_codes detect_challenges max_concurrency_per_host min_host_interval
       rate_limit_retries rate_limit_status_codes rate_limit_backoff max_rate_limit_delay
+      check_fragments fragments_to_skip
     ].freeze
 
     attr_reader :results
@@ -38,29 +39,34 @@ module LinkChecker
     end
 
     def check(uri, options = {})
-      return execute_check(uri, options) unless deduplicate || @cache_store
+      body = _body_required?(uri)
+      return execute_check(uri, options, body: body) unless deduplicate || @cache_store
 
       key = request_key(uri)
-      return execute_check(uri, options) unless key
+      return execute_check(uri, options, body: body) unless key
 
       subscriber = [uri.to_s.dup, options]
-      if deduplicate && (entry = @pending[key])
+      # A check that reads the page also answers links that don't need it.
+      if deduplicate && (entry = @pending[[key, true]] || (@pending[[key, false]] unless body))
         entry[:subscribers] << subscriber
-        entry[:events].each { |event, result| publish(event, copy_result(result, subscriber)) }
+        entry[:events].each { |event, result| deliver(event, copy_result(result, subscriber), subscriber) }
         return
       end
 
       cached_result = @successful[key] if deduplicate
+      cached_result = nil if body && cached_result && !cached_result.body_checked?
       cached_result ||= @cache_store&.fetch(key, uri)
-      if cached_result&.success?
+      if cached_result&.success? && (!body || cached_result.body_checked?)
         @successful[key] ||= cached_result if deduplicate
         return publish_cached(:success, cached_result, subscriber)
       end
       return publish_cached(:blocked, cached_result, subscriber) if blocked_result?(cached_result)
 
       entry = { subscribers: [subscriber], events: [] }
-      @pending[key] = entry if deduplicate
-      execute_check(uri, options) { |event, result| handle_shared_result(key, entry, uri, event, result) }
+      @pending[[key, body]] = entry if deduplicate
+      execute_check(uri, options, body: body) do |event, result|
+        handle_shared_result(key, [key, body], entry, uri, event, result)
+      end
     end
 
     # Finishes a run. Checkers that queue requests run them first; Net::HTTP checks links as they are submitted.
@@ -168,16 +174,17 @@ module LinkChecker
       Process.clock_gettime(Process::CLOCK_MONOTONIC)
     end
 
-    def execute_check(uri, options, &handler)
+    def execute_check(uri, options, body: false, &handler)
       tasks = Tasks.new(
         self,
         task_klass,
         uri,
-        methods,
+        body ? _body_methods : methods,
         options
       )
+      subscriber = [uri.to_s, options]
       tasks.on do |event, *args|
-        handler ? handler.call(event, *args) : publish(event, args.first)
+        handler ? handler.call(event, *args) : deliver(event, args.first, subscriber)
       end
       tasks.execute!
     end
@@ -186,7 +193,19 @@ module LinkChecker
       result = copy_result(cached_result, subscriber)
       result.cached = true
       result.blocked = event == :blocked
-      publish(:result, result)
+      deliver(:result, result, subscriber)
+      deliver(event, result, subscriber)
+    end
+
+    # Publishes a result for a submission, failing a success whose page lacks the submission's fragment.
+    def deliver(event, result, subscriber)
+      if %i[result success].include?(event)
+        result.missing_fragment = _missing_fragment(result, subscriber.first)
+        if event == :success && result.missing_fragment?
+          logger.info "#{result.uri} : missing fragment ##{result.missing_fragment}"
+          event = :failure
+        end
+      end
       publish(event, result)
     end
 
@@ -198,21 +217,76 @@ module LinkChecker
       callback(:complete, result) if outcome
     end
 
-    def handle_shared_result(key, entry, uri, event, result)
+    def handle_shared_result(key, pending_key, entry, uri, event, result)
       entry[:events] << [event, result]
       subscribers = entry[:subscribers].dup
+      # Find the page's fragment targets once, rather than for every copy.
+      result.anchors if check_fragments && event == :success
       if OUTCOME_EVENTS.include?(event)
-        @pending.delete(key) if @pending[key].equal?(entry)
+        @pending.delete(pending_key) if @pending[pending_key].equal?(entry)
         if %i[success blocked].include?(event) && request_key(uri) == key
-          @successful[key] = result if deduplicate && event == :success
+          if deduplicate && event == :success && (result.body_checked? || !@successful[key]&.body_checked?)
+            @successful[key] = result
+          end
           @cache_store&.store(key, result)
         end
       end
-      subscribers.each { |subscriber| publish(event, copy_result(result, subscriber)) }
+      subscribers.each { |subscriber| deliver(event, copy_result(result, subscriber), subscriber) }
+    end
+
+    # Whether checking uri needs the page body, which HEAD requests don't return.
+    def _body_required?(uri)
+      parsed = URI(uri.to_s)
+      check_fragments && !_fragment_target(parsed, parsed.fragment).nil?
+    rescue URI::InvalidURIError
+      false
+    end
+
+    # The methods to use when the page body is needed: GET without HEAD, unless GET isn't configured.
+    def _body_methods
+      without_head = methods.reject { |method| method.to_s.casecmp?('HEAD') }
+      without_head.any? { |method| method.to_s.casecmp?('GET') } ? without_head : methods
+    end
+
+    # The decoded fragment to look for on uri's page, or nil when there is nothing to check: no fragment,
+    # #top, a text fragment, or a fragment that matches fragments_to_skip.
+    def _fragment_target(uri, fragment)
+      return if fragment.nil?
+
+      target = URI.decode_uri_component(fragment.split(':~:', 2).first.to_s)
+      return if target.empty? || target.casecmp?('top')
+
+      url = uri.dup.tap { |copy| copy.fragment = nil }.to_s
+      skip = fragments_to_skip.any? do |url_pattern, fragment_pattern|
+        _pattern_match?(url_pattern, url) && (_pattern_match?(fragment_pattern, target) ||
+          _pattern_match?(fragment_pattern, fragment))
+      end
+      target unless skip
+    end
+
+    def _pattern_match?(pattern, value)
+      pattern.is_a?(Regexp) ? pattern.match?(value) : pattern == value
+    end
+
+    # The fragment that the final page of a successful result doesn't contain, or nil. A redirect with its
+    # own fragment replaces the submitted one, as in browsers. Pages that weren't read or aren't HTML pass.
+    def _missing_fragment(result, submitted)
+      return unless check_fragments && result.http_success?
+
+      submitted = URI(submitted)
+      fragment = result.redirects.reverse_each.find { |hop| hop.to.fragment }&.to&.fragment || submitted.fragment
+      target = _fragment_target(submitted, fragment)
+      anchors = result.anchors if target
+      return if anchors.nil? || anchors.include?(target) || anchors.include?(fragment)
+      # GitHub prefixes the ids of rendered Markdown headings and scrolls to them with JavaScript.
+      return if anchors.include?("user-content-#{target}")
+
+      fragment
     end
 
     def copy_result(result, subscriber)
       result.dup.tap do |copy|
+        copy.missing_fragment = nil
         copy.uri = URI(subscriber.first)
         # Without redirects, the final URL is the submitted one, including its own fragment.
         copy.result_uri = result.redirects.empty? ? URI(subscriber.first) : result.result_uri.dup

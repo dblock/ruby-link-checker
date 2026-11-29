@@ -22,6 +22,7 @@ A fast Ruby link checker with support for multiple HTTP libraries. Does not pars
   - [Options](#options)
     - [Retries](#retries)
     - [Redirects](#redirects)
+    - [Fragments](#fragments)
     - [Retry After](#retry-after)
     - [Retry Policy](#retry-policy)
     - [Rate Limits](#rate-limits)
@@ -255,6 +256,40 @@ checker.on :success do |result|
 end
 ```
 
+#### Fragments
+
+Checkers verify that the page of a link with a `#fragment` contains its target, an element with that `id` or an `<a>` element with that `name`. Links to a missing fragment fail with the page's status code: `result.missing_fragment?` is `true`, `result.missing_fragment` is the fragment without `#`, and `result.reason` is, for example, `Missing fragment #install (HTTP 200)`. They publish `:failure` and are collected in `results[:failure]`.
+
+```ruby
+checker = LinkChecker::Net::HTTP::Checker.new
+checker.on :failure do |result|
+  puts "#{result.uri} has no ##{result.missing_fragment}" if result.missing_fragment?
+end
+checker.check('https://github.com/dblock/ruby-link-checker#usage') # passes
+checker.check('https://github.com/dblock/ruby-link-checker#nope') # fails
+```
+
+Fragments are percent-decoded before they are compared, so `#caf%C3%A9` matches `id="café"`. On GitHub, links to the headings of rendered Markdown, such as `#usage`, match the `user-content-usage` ids that GitHub gives them. Empty fragments, `#top`, and [text fragments](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment/Text_fragments) such as `#:~:text=install` always pass; in `#install:~:text=gem`, only `install` is checked. Pages that aren't HTML (`text/html` or `application/xhtml+xml`), such as a PDF linked with `#page=3`, pass without checking. When a redirect's `Location` has its own fragment, it replaces the submitted one, as in browsers; otherwise the submitted fragment is checked on the final page.
+
+Checking a fragment needs the page, so links with a fragment are requested with `GET` instead of `HEAD`, and the whole body is read. With `methods: %w[HEAD]`, fragments can't be checked and pass. Bodies are only scanned for start tags, without running JavaScript.
+
+Pages whose anchors are added by JavaScript, such as single-page apps, can be skipped with `fragments_to_skip`, a Hash of URL patterns to fragment patterns. Each pattern is a String that must match exactly or a Regexp. The URL is compared without its fragment, and the fragment both decoded and as written. By default, `fragments_to_skip` skips GitHub's source line anchors, such as `https://github.com/dblock/ruby-link-checker/blob/main/README.md#L10`, which are only rendered with JavaScript. Matching links are checked as if they had no fragment, with `HEAD`.
+
+```ruby
+checker = LinkChecker::Net::HTTP::Checker.new(
+  fragments_to_skip: LinkChecker::Config::DEFAULT_FRAGMENTS_TO_SKIP.merge(
+    %r{\Ahttps://app\.example\.com/} => /./,
+    'https://www.example.org/docs' => 'settings'
+  )
+)
+```
+
+Set `check_fragments: false` to check links without their fragments.
+
+```ruby
+checker = LinkChecker::Net::HTTP::Checker.new(check_fragments: false)
+```
+
 #### Retry After
 
 Set `retry_after` to a minimum delay in seconds (default `0`). Optional `retry_backoff` multiplies that delay on successive retries (default `1`), and `retry_jitter` adds a random fraction between `0` and the configured value (default `0`, maximum `1`). All delays are capped by `max_retry_delay` (default `60` seconds).
@@ -364,6 +399,8 @@ The following examples disables `GET` and only makes `HEAD` requests.
 checker = LinkChecker::Net::HTTP::Checker.new(methods: %w[HEAD])
 ```
 
+Links whose [fragments](#fragments) are checked skip `HEAD` and use the remaining methods.
+
 #### Deduplication
 
 Set `deduplicate: true` to coalesce identical in-flight requests and reuse successful results for the lifetime of the checker. Failures and errors are rechecked after completion. Each submission still receives its own result events and metadata, including events emitted before it joined an in-flight check. Deduplication is disabled by default.
@@ -375,7 +412,7 @@ checker.check('https://www.example.org', location: 'two.html')
 checker.run # one check, two sets of result events
 ```
 
-Identity includes the URL with its query values, but not its `#fragment`, which is never sent to the server, so links that differ only by fragment share one check. Each submission's results still report its own URL, fragment included. Identity also includes the transport, methods, headers, host headers, user-agent, and request-related settings. Changing those settings prevents reuse. URLs containing user-info credentials bypass deduplication and caching.
+Identity includes the URL with its query values, but not its `#fragment`, which is never sent to the server, so links that differ only by fragment share one check. Each submission's results still report its own URL, fragment included, and each submission's [fragment](#fragments) is checked against the same page. A `GET` that read the page also answers links without a fragment, but a `HEAD` check of a page doesn't answer links with one, which read the page again. Identity also includes the transport, methods, headers, host headers, user-agent, and request-related settings. Changing those settings prevents reuse. URLs containing user-info credentials bypass deduplication and caching.
 
 #### Caching
 
@@ -397,7 +434,7 @@ checker = LinkChecker::Typhoeus::Hydra::Checker.new(
 )
 ```
 
-Each cache hit emits `:result` and `:success` with the new submission's metadata and `cached? == true`. Persistent hits return `LinkChecker::CachedResult` with the HTTP method, status, original/final URIs, redirect hops, and metadata; native request/response objects and headers are not persisted. Results whose final URL or any redirect hop contains user-info credentials are not written. Cache files written by versions before 0.6.0 are ignored and rewritten. Add the cache directory to your ignore rules.
+Each cache hit emits `:result` and `:success` with the new submission's metadata and `cached? == true`. Persistent hits return `LinkChecker::CachedResult` with the HTTP method, status, original/final URIs, redirect hops, and metadata; native request/response objects and headers are not persisted. Successful `GET` entries also store the page's ids and `<a>` names, so that cached pages can answer links to any of their [fragments](#fragments); a cache hit with a missing fragment publishes `:failure` with `cached? == true`. Links with a fragment are checked again when the cached success didn't read the page, such as a `HEAD` success or an entry written by a version before 0.7.0. Results whose final URL or any redirect hop contains user-info credentials are not written. Cache files written by versions before 0.6.0 are ignored and rewritten. Add the cache directory to your ignore rules.
 
 Entries for links that are no longer checked stay in the cache file until they expire. Set `prune: true` to remove every entry that the checker didn't use when `checker.run` finishes, or call `checker.prune_cache!`, which returns the number of entries removed. Pruning is off by default: enable it only when each run checks every link that should stay cached, not for partial runs, such as incremental builds, and not with a cache file shared by checkers that check different links.
 
@@ -530,9 +567,9 @@ Events are called with results, which contain the following properties.
 | :reason           | A stable explanation of the outcome, see below.                  |
 | :to_h             | A serializable summary of the result, see below.                 |
 
-`result.reason` is one of `HTTP <status>` (such as `HTTP 404` or `HTTP 403`), `<name> challenge (HTTP <status>)` for an unsuccessful response that carries a known bot challenge (such as `Cloudflare challenge (HTTP 403)`), `Timeout`, `Connection error`, `Redirect loop`, `Too many redirects`, `Invalid URL`, or `Error (<class name>)` for other errors.
+`result.reason` is one of `HTTP <status>` (such as `HTTP 404` or `HTTP 403`), `<name> challenge (HTTP <status>)` for an unsuccessful response that carries a known bot challenge (such as `Cloudflare challenge (HTTP 403)`), `Timeout`, `Connection error`, `Missing fragment #<fragment> (HTTP <status>)` for a page without the link's [fragment](#fragments), `Redirect loop`, `Too many redirects`, `Invalid URL`, or `Error (<class name>)` for other errors.
 
-`result.to_h` returns a hash with the `url`, `result_url`, `method`, `code` (an integer, or `nil` for errors), `outcome`, `reason`, `redirects` (each with `url`, `code`, and `to`), `permanent_redirect`, `blocked`, `challenge` (the name of a detected bot challenge, such as `Cloudflare`, or `nil`), `cached`, `error` (the error message), `error_type`, and the `options` passed to `check`. It's suitable for JSON reports when those options are.
+`result.to_h` returns a hash with the `url`, `result_url`, `method`, `code` (an integer, or `nil` for errors), `outcome`, `reason`, `redirects` (each with `url`, `code`, and `to`), `permanent_redirect`, `blocked`, `challenge` (the name of a detected bot challenge, such as `Cloudflare`, or `nil`), `cached`, `error` (the error message), `error_type`, `missing_fragment` (see [Fragments](#fragments)), and the `options` passed to `check`. It's suitable for JSON reports when those options are.
 
 ```ruby
 checker.on :complete do |result|
@@ -548,6 +585,12 @@ See [benchmarks/check.rb](benchmarks/check.rb) for a script comparing the perfor
 
 ```
 bundle exec ruby -Ilib benchmarks/check.rb
+```
+
+See [benchmarks/html.rb](benchmarks/html.rb) for a script that measures scanning pages for [fragments](#fragments) without network requests.
+
+```
+bundle exec ruby -Ilib benchmarks/html.rb
 ```
 
 Anecdotal results show `LinkChecker::Async::HTTP` using significantly less CPU time than `LinkChecker::Typhoeus::Hydra` (both concurrent checkers), while wall-clock time is comparable between the two and depends on timeouts and the responsiveness of the URLs being checked. `LinkChecker::Net::HTTP` checks links sequentially and is significantly slower in wall-clock time for large batches of URLs; it's commented out by default in the script.

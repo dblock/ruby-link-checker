@@ -136,7 +136,34 @@ describe LinkChecker::Checker do
       expect(restored.result_uri.to_s).to eq('https://www.example.org/final')
       expect(restored.code).to eq(200)
       data = JSON.parse(File.read(file)).fetch('entries').fetch('key')
-      expect(data.keys).to contain_exactly('checked_at', 'method', 'code', 'result_uri', 'redirects')
+      expect(data.keys).to contain_exactly('checked_at', 'method', 'code', 'result_uri', 'redirects', 'anchors')
+    end
+
+    it 'retains the anchors of a page that was read' do
+      response = Typhoeus::Response.new(code: 200, body: '<p id="intro">', headers: { 'Content-Type' => 'text/html' })
+      page = LinkChecker::Typhoeus::Hydra::Result.new(
+        URI('https://www.example.org/'), 'GET', URI('https://www.example.org/'), nil, response, {}
+      )
+      cache.store('key', page)
+      restored = cache.fetch('key', 'https://www.example.org/')
+      expect([restored.body_checked?, restored.anchors]).to eq [true, Set['intro']]
+    end
+
+    it 'does not retain anchors of a page that was not read' do
+      head = LinkChecker::Net::HTTP::Result.new(
+        URI('https://www.example.org/'), 'HEAD', URI('https://www.example.org/'), {}, Net::HTTPOK.new('1.1', '200', 'OK'), {}
+      )
+      cache.store('key', head)
+      restored = cache.fetch('key', 'https://www.example.org/')
+      expect([restored.body_checked?, restored.anchors]).to eq [false, nil]
+    end
+
+    it 'ignores entries with invalid anchors' do
+      cache.store('key', result)
+      data = JSON.parse(File.read(file))
+      data['entries']['key']['anchors'] = [1]
+      File.write(file, JSON.generate(data))
+      expect(cache.fetch('key', 'https://www.example.org/')).to be_nil
     end
 
     it 'retains redirect hops' do

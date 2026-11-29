@@ -8,7 +8,7 @@ require 'uri'
 
 module LinkChecker
   class CachedResult < Result
-    attr_reader :code, :challenge
+    attr_reader :code, :challenge, :anchors
 
     def initialize(data, uri)
       @code = data.fetch('code')
@@ -18,11 +18,22 @@ module LinkChecker
       end.freeze
       @blocked = data['blocked'] == true
       @challenge = data['challenge'] if data['challenge'].is_a?(String)
+      @body_checked = data.key?('anchors')
+      @anchors = data['anchors']&.to_set&.freeze
       @cached = true
     end
 
-    def success?
+    def http_success?
       !blocked?
+    end
+
+    def failure?
+      missing_fragment?
+    end
+
+    # Whether the cached check read the page, so that its fragment targets are known.
+    def body_checked?
+      @body_checked
     end
   end
 
@@ -62,6 +73,7 @@ module LinkChecker
       return unless blocked?(data) ? data['code'].between?(100, 999) : data['code'].between?(200, 299)
       return unless data['method'].is_a?(String) && safe_uri?(data['result_uri'])
       return unless valid_redirects?(data['redirects'])
+      return unless valid_anchors?(data)
 
       CachedResult.new(data, uri)
     rescue URI::InvalidURIError
@@ -83,6 +95,7 @@ module LinkChecker
           'redirects' => result.redirects.map { |hop| [hop.uri.to_s, hop.code, hop.to.to_s] }
         }
         entries[key].merge!('blocked' => true, 'challenge' => result.challenge) if result.blocked?
+        entries[key]['anchors'] = result.anchors&.to_a if result.body_checked?
         entries
       end
     rescue IOError, SystemCallError, JSON::GeneratorError
@@ -139,6 +152,13 @@ module LinkChecker
       redirects.is_a?(Array) && redirects.all? do |hop|
         hop.is_a?(Array) && hop.size == 3 && safe_uri?(hop[0]) && hop[1].is_a?(Integer) && safe_uri?(hop[2])
       end
+    end
+
+    # Entries of a page that was read list its fragment targets, or null when it isn't HTML.
+    def valid_anchors?(data)
+      return true unless data.key?('anchors')
+
+      data['anchors'].nil? || (data['anchors'].is_a?(Array) && data['anchors'].all?(String))
     end
 
     def blocked?(data)

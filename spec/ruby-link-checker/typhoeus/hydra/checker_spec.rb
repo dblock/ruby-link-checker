@@ -20,6 +20,7 @@ describe LinkChecker::Typhoeus::Hydra::Checker do
   end
 
   it_behaves_like 'a link checker with per-host limits'
+  it_behaves_like 'a link checker with fragments'
 
   describe TyphoeusTestLinkChecker::LinkChecker do
     it_behaves_like 'a link checker'

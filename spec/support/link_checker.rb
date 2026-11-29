@@ -911,7 +911,8 @@ shared_context 'a link checker' do
         url: url, result_url: 'https://www.example.org/moved', method: 'GET', code: 200,
         outcome: :success, reason: 'HTTP 200', permanent_redirect: true,
         redirects: [{ url: url, code: 301, to: 'https://www.example.org/moved' }],
-        blocked: false, challenge: nil, cached: false, error: nil, error_type: nil, options: { location: 'page.html' }
+        blocked: false, challenge: nil, cached: false, error: nil, error_type: nil, missing_fragment: nil,
+        options: { location: 'page.html' }
       }
     end
 

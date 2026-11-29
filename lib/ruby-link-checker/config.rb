@@ -28,7 +28,14 @@ module LinkChecker
       rate_limit_status_codes
       rate_limit_backoff
       max_rate_limit_delay
+      check_fragments
+      fragments_to_skip
     ].freeze
+
+    # GitHub renders line anchors of source files, such as #L10 or #L10-L20, with JavaScript.
+    DEFAULT_FRAGMENTS_TO_SKIP = {
+      %r{\Ahttps://github\.com/[^/]+/[^/]+/blob/} => /\AL\d+/
+    }.freeze
 
     attr_accessor(*Config::ATTRIBUTES)
 
@@ -56,6 +63,8 @@ module LinkChecker
       self.rate_limit_status_codes = [429]
       self.rate_limit_backoff = 1
       self.max_rate_limit_delay = 30
+      self.check_fragments = true
+      self.fragments_to_skip = DEFAULT_FRAGMENTS_TO_SKIP
     end
 
     def host_headers=(value)
@@ -66,6 +75,22 @@ module LinkChecker
       raise ArgumentError, "Invalid host headers: #{value}" unless valid
 
       @host_headers = value.transform_keys { |host| host.is_a?(String) ? host.downcase : host }
+    end
+
+    def check_fragments=(value)
+      raise ArgumentError, "Invalid check_fragments: #{value}" unless [true, false].include?(value)
+
+      @check_fragments = value
+    end
+
+    def fragments_to_skip=(value)
+      value ||= {}
+      valid = value.is_a?(Hash) && value.all? do |url, fragment|
+        [url, fragment].all? { |pattern| pattern.is_a?(String) || pattern.is_a?(Regexp) }
+      end
+      raise ArgumentError, "Invalid fragments to skip: #{value}" unless valid
+
+      @fragments_to_skip = value.dup
     end
 
     def retries=(value)
