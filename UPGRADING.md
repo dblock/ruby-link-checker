@@ -16,6 +16,12 @@ end
 
 See [Fragments](README.md#fragments) for details.
 
+### Meta Refresh
+
+Checkers now follow the `<meta http-equiv="refresh">` of HTML pages that they read with `GET`, such as links with a fragment or a `GET` after a failed `HEAD`, so those links report the result of the refresh target. Refreshes count toward `max_redirects` and appear in `result.redirects`, and a refresh to a URL that isn't valid HTTP(S) fails with `invalid_meta_refresh? == true`. Set `max_redirects: 0` to follow neither redirects nor refreshes.
+
+See [Meta Refresh](README.md#meta-refresh) for details.
+
 ## Upgrading to 0.6.0
 
 ### Blocked Results
