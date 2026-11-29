@@ -1,4 +1,4 @@
-### 0.7.0 (Next)
+### 0.7.0 (2026/11/29)
 
 * [#59](https://github.com/dblock/ruby-link-checker/pull/59): Added `check_fragments` (enabled by default) to fail links whose page lacks the `#fragment`, with `result.missing_fragment`, and `fragments_to_skip` for anchors added by JavaScript; links with a fragment are requested with `GET` - [@dblock](https://github.com/dblock).
 * [#60](https://github.com/dblock/ruby-link-checker/pull/60): Follow `<meta http-equiv="refresh">` redirects of pages that were read, and added `follow_meta_refresh` to read every page - [@dblock](https://github.com/dblock).
@@ -6,7 +6,6 @@
 * [#63](https://github.com/dblock/ruby-link-checker/pull/63): Simplified the README, and updated CONTRIBUTING and UPGRADING - [@dblock](https://github.com/dblock).
 * [#64](https://github.com/dblock/ruby-link-checker/pull/64): Added `benchmarks/features.rb`, fixed `benchmarks/check.rb` on Ruby 4.0, find the anchors of a page shared by deduplicated links once, and skip scanning pages without `http-equiv` for meta refreshes - [@dblock](https://github.com/dblock).
 * [#65](https://github.com/dblock/ruby-link-checker/pull/65): Replaced Codecov with Coveralls, which doesn't require a token - [@dblock](https://github.com/dblock).
-* Your contribution here.
 
 ### 0.6.1 (2026/11/23)
 
