@@ -1,14 +1,14 @@
 # Contributing to ruby-link-checker
 
-This project is work of [many contributors](https://github.com/dblock/ruby-link-checker/graphs/contributors).
+This project is the work of [many contributors](https://github.com/dblock/ruby-link-checker/graphs/contributors).
 
 You're encouraged to submit [pull requests](https://github.com/dblock/ruby-link-checker/pulls), [propose features and discuss issues](https://github.com/dblock/ruby-link-checker/issues).
 
-In the examples below, substitute your Github username for `contributor` in URLs.
+In the examples below, substitute your GitHub username for `contributor` in URLs.
 
 ### Fork the Project
 
-Fork the [project on Github](https://github.com/dblock/ruby-link-checker) and check out your copy.
+Fork the [project on GitHub](https://github.com/dblock/ruby-link-checker) and check out your copy.
 
 ```
 git clone https://github.com/contributor/ruby-link-checker.git
@@ -47,19 +47,19 @@ We definitely appreciate pull requests that highlight or reproduce a problem, ev
 
 Implement your feature or bug fix.
 
-Ruby style is enforced with [Rubocop](https://github.com/bbatsov/rubocop). Run `bundle exec rubocop` and fix any style issues highlighted, auto-correct issues when possible with `bundle exec rubocop -a`. To silence generally ingored issues, including line lengths or code complexity metrics, run `bundle exec rubocop --auto-gen-config`.
+Ruby style is enforced with [RuboCop](https://github.com/rubocop/rubocop). Run `bundle exec rubocop` and fix the offenses that it reports, using `bundle exec rubocop -a` to correct them automatically when possible.
 
 Make sure that `bundle exec rake` completes without errors.
 
 ### Write Documentation
 
-Document any external behavior in the [README](README.md).
+Document any external behavior in the [README](README.md), keeping its table of contents in sync, and add upgrade instructions for changes in behavior to [UPGRADING](UPGRADING.md).
 
 ### Update Changelog
 
-Add a line to [CHANGELOG](CHANGELOG.md) under *Next Release*. Don't remove *Your contribution here*.
+Add a line to [CHANGELOG](CHANGELOG.md) under the `(Next)` release. Don't remove `* Your contribution here.`
 
-Make it look like every other line, including a link to the issue being fixed, your name and link to your Github account.
+Make it look like every other line, including a link to the issue being fixed, your name, and a link to your GitHub account.
 
 ### Commit Changes
 
@@ -85,7 +85,7 @@ git push origin my-feature-branch
 
 ### Make a Pull Request
 
-Go to https://github.com/contributor/ruby-link-checker and select your feature branch. Click the 'Pull Request' button and fill out the form. Pull requests are usually reviewed within a few days.
+Go to https://github.com/contributor/ruby-link-checker, select your feature branch, click the 'Pull Request' button, and fill out the form. Pull requests are usually reviewed within a few days.
 
 ### Update CHANGELOG Again
 
@@ -99,7 +99,7 @@ Amend your previous commit and force push the changes.
 
 ```
 git commit --amend
-git push origin my-feature-branch -f
+git push origin my-feature-branch --force-with-lease
 ```
 
 ### Rebase
@@ -109,16 +109,16 @@ If you've been working on a change for a while, rebase with upstream/main.
 ```
 git fetch upstream
 git rebase upstream/main
-git push origin my-feature-branch -f
+git push origin my-feature-branch --force-with-lease
 ```
 
 ### Check on Your Pull Request
 
-Go back to your pull request after a few minutes and see whether it passed muster with Travis-CI. Everything should look green, otherwise fix issues and amend your commit as described above.
+Go back to your pull request after a few minutes and check its [GitHub Actions](https://github.com/dblock/ruby-link-checker/actions) results. Everything should be green; otherwise, fix the issues and amend your commit as described above. [Danger](https://danger.systems) checks the CHANGELOG and the README table of contents of pull requests; run `bundle exec danger dry_run --base=origin/main` to check them locally.
 
 ### Be Patient
 
-It's likely that your change will not be merged and that the nitpicky maintainers will ask you to do more, or fix seemingly benign problems. Hang on there!
+It's likely that the nitpicky maintainers will ask you to do more, or to fix seemingly benign problems, before your change is merged. Hang in there!
 
 ## Releases
 
