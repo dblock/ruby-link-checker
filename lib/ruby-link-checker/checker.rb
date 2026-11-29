@@ -275,7 +275,7 @@ module LinkChecker
       entry[:events] << [event, result]
       subscribers = entry[:subscribers].dup
       # Find the page's fragment targets once, rather than for every copy.
-      result.anchors if check_fragments && event == :success
+      result.anchors if check_fragments && %i[result success].include?(event)
       if OUTCOME_EVENTS.include?(event)
         @pending.delete(pending_key) if @pending[pending_key].equal?(entry)
         if %i[success blocked].include?(event) && request_key(uri, headers) == key

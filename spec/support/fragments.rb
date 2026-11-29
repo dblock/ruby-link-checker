@@ -167,6 +167,13 @@ shared_examples 'a link checker with fragments' do
         expect(checker.results[:failure].map(&:missing_fragment)).to eq ['missing']
       end
 
+      it 'finds the anchors of a shared page once' do
+        allow(LinkChecker::HTML).to receive(:anchors).and_call_original
+        check(*Array.new(5) { |index| "#{url}#missing-#{index}" })
+        expect(LinkChecker::HTML).to have_received(:anchors).once
+        expect(checker.results[:failure].size).to eq 5
+      end
+
       it 'answers a link without a fragment from a check that read the page' do
         check("#{url}#intro", url)
         expect(a_request(:get, url)).to have_been_made.once

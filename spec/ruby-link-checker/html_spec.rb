@@ -100,6 +100,11 @@ describe LinkChecker::HTML do
       expect(described_class.meta_refresh('<meta data-http-equiv=refresh content=0;url=/d>')).to be_nil
     end
 
+    it 'finds refreshes in pages with invalid UTF-8, and skips pages without http-equiv' do
+      expect(described_class.meta_refresh("\xFF<meta http-equiv=refresh content=0;url=/e>".b)).to eq '/e'
+      expect(described_class.meta_refresh(+"\xFF<meta content=0;url=/f>")).to be_nil
+    end
+
     it 'returns the URL of the first valid refresh' do
       html = '<meta http-equiv="Refresh" content="x"><META HTTP-EQUIV=" refresh " content="0; url=/a">' \
              '<meta http-equiv="refresh" content="0; url=/b">'

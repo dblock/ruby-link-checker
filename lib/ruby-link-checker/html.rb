@@ -15,6 +15,8 @@ module LinkChecker
     # one in ATTRIBUTE, so a tag that ATTRIBUTE finds such an attribute in always matches.
     ANCHOR_ATTRIBUTES = %r{(?:\A|[\s"'/=])(?:id|name)\s*=}i
     REFRESH_ATTRIBUTES = %r{(?:\A|[\s"'/=])http-equiv\s*=}i
+    # Pages without this text have no refresh, and are much faster to search than to scan.
+    REFRESH_TEXT = /http-equiv/i
     ENTITY = /&(?:#(\d+)|#[xX](\h+)|(amp|lt|gt|quot|apos));/
     ENTITIES = { 'amp' => '&', 'lt' => '<', 'gt' => '>', 'quot' => '"', 'apos' => "'" }.freeze
     WHITESPACE = "\t\n\f\r "
@@ -53,6 +55,8 @@ module LinkChecker
 
     # The URL of the first valid <meta http-equiv="refresh"> of a page, or nil when it has none or refreshes itself.
     def meta_refresh(body)
+      return unless body.to_s.b.match?(REFRESH_TEXT)
+
       each_tag(body, REFRESH_ATTRIBUTES) do |name, attributes|
         next unless name == 'meta' && attributes['http-equiv'].to_s.strip.casecmp?('refresh') && attributes['content']
 
