@@ -5,7 +5,7 @@ Fast Ruby Link Checker
 
 [![Gem Version](http://img.shields.io/gem/v/ruby-link-checker.svg)](http://badge.fury.io/rb/ruby-link-checker)
 [![Build Status](https://github.com/dblock/ruby-link-checker/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/dblock/ruby-link-checker/actions/workflows/test.yml)
-[![codecov](https://codecov.io/gh/dblock/ruby-link-checker/graph/badge.svg)](https://codecov.io/gh/dblock/ruby-link-checker)
+[![Coverage Status](https://coveralls.io/repos/github/dblock/ruby-link-checker/badge.svg?branch=main)](https://coveralls.io/github/dblock/ruby-link-checker?branch=main)
 
 A fast Ruby link checker with support for multiple HTTP libraries. It checks that links work, follows redirects and meta refreshes, and verifies `#fragments`. Anecdotal benchmarking on an M1 Mac checks about 50 URLs per second with `LinkChecker::Typhoeus::Hydra`.
 
