@@ -150,7 +150,9 @@ module LinkChecker
 
     def valid_redirects?(redirects)
       redirects.is_a?(Array) && redirects.all? do |hop|
-        hop.is_a?(Array) && hop.size == 3 && safe_uri?(hop[0]) && hop[1].is_a?(Integer) && safe_uri?(hop[2])
+        # Meta refresh hops have no status code.
+        hop.is_a?(Array) && hop.size == 3 && safe_uri?(hop[0]) && (hop[1].nil? || hop[1].is_a?(Integer)) &&
+          safe_uri?(hop[2])
       end
     end
 

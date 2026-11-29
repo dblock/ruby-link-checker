@@ -16,6 +16,7 @@ describe LinkChecker::Net::HTTP::Checker do
   it_behaves_like 'a link checker'
   it_behaves_like 'a link checker with per-host limits', concurrent: false
   it_behaves_like 'a link checker with fragments'
+  it_behaves_like 'a link checker with meta refresh'
 
   context 'with an HTTP URL' do
     let(:checker) { described_class.new(methods: ['GET']) }

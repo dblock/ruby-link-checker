@@ -30,6 +30,7 @@ module LinkChecker
       max_rate_limit_delay
       check_fragments
       fragments_to_skip
+      follow_meta_refresh
     ].freeze
 
     # GitHub renders line anchors of source files, such as #L10 or #L10-L20, with JavaScript.
@@ -64,6 +65,7 @@ module LinkChecker
       self.rate_limit_backoff = 1
       self.max_rate_limit_delay = 30
       self.check_fragments = true
+      self.follow_meta_refresh = false
       self.fragments_to_skip = DEFAULT_FRAGMENTS_TO_SKIP
     end
 
@@ -75,6 +77,12 @@ module LinkChecker
       raise ArgumentError, "Invalid host headers: #{value}" unless valid
 
       @host_headers = value.transform_keys { |host| host.is_a?(String) ? host.downcase : host }
+    end
+
+    def follow_meta_refresh=(value)
+      raise ArgumentError, "Invalid follow_meta_refresh: #{value}" unless [true, false].include?(value)
+
+      @follow_meta_refresh = value
     end
 
     def check_fragments=(value)

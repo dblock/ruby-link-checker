@@ -60,6 +60,17 @@ describe LinkChecker::Config do
         end
       end
 
+      context 'follow_meta_refresh' do
+        it 'is disabled by default' do
+          expect(LinkChecker.config.follow_meta_refresh).to be false
+        end
+
+        it 'requires a boolean' do
+          message = 'Invalid follow_meta_refresh: yes'
+          expect { LinkChecker.config.follow_meta_refresh = 'yes' }.to raise_error ArgumentError, message
+        end
+      end
+
       context 'fragments_to_skip' do
         it 'skips GitHub source line anchors by default' do
           expect(LinkChecker.config.fragments_to_skip).to eq LinkChecker::Config::DEFAULT_FRAGMENTS_TO_SKIP

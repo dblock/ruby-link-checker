@@ -106,6 +106,34 @@ module LinkChecker
       _handle_result ResultError.new(uri, method, original_uri, e, options)
     end
 
+    # Follows a redirect hop with code, or a meta refresh without one, to the resolved URI to.
+    def _follow!(result, to, code)
+      @hops << Redirect.new(uri: result.result_uri, code: code, to: to)
+      raise LinkChecker::Errors::RedirectLoopError, redirects.push(to) if redirects.include?(to)
+      if redirects.length - 1 >= checker.max_redirects
+        raise LinkChecker::Errors::RedirectLimitError.new(checker.max_redirects, redirects + [to])
+      end
+
+      redirects << to
+      _queue_task(to, result.method, result.uri, options)
+    end
+
+    # The resolved target of the meta refresh of a page that was read, or nil. Marks the result when the target isn't
+    # a valid HTTP(S) URL.
+    def _meta_refresh_target(result)
+      refresh = result.meta_refresh if result.http_success?
+      return if refresh.nil?
+
+      to = URI.join(result.result_uri, refresh)
+      return to if to.is_a?(URI::HTTP) && to.host
+
+      result.invalid_meta_refresh = refresh
+      nil
+    rescue URI::InvalidURIError
+      result.invalid_meta_refresh = refresh
+      nil
+    end
+
     def _retries_left_s
       return nil unless retry? && retries_left > 0
 
@@ -119,6 +147,7 @@ module LinkChecker
     def _handle_result(result)
       @result = result
       result.redirects = @hops.dup.freeze unless result.redirect?
+      refresh_to = _meta_refresh_target(result)
       retry_text = " (#{_retries_left_s})" if retry? && (result.error? || result.failure?)
       retry_text = ' (rate limited)' if !first_time? && @rate_limit_retries_left.positive? && checker.rate_limited?(result)
       logger.info "#{' ' * (redirects.count - 1)}#{result}#{retry_text}"
@@ -128,18 +157,12 @@ module LinkChecker
       end
       if result.redirect?
         redirect! result
-        redirected_to_uri = URI.join(result.result_uri, result.redirect_to)
-        @hops << Redirect.new(uri: result.result_uri, code: result.code, to: redirected_to_uri)
-        if redirects.include?(redirected_to_uri)
-          raise LinkChecker::Errors::RedirectLoopError,
-                redirects.push(redirected_to_uri)
-        end
-        if redirects.length - 1 >= checker.max_redirects
-          raise LinkChecker::Errors::RedirectLimitError.new(checker.max_redirects, redirects + [redirected_to_uri])
-        end
-
-        redirects << redirected_to_uri
-        _queue_task(redirected_to_uri, result.method, result.uri, options)
+        _follow!(result, URI.join(result.result_uri, result.redirect_to), result.code)
+      elsif result.invalid_meta_refresh?
+        failure! result
+      elsif refresh_to
+        logger.info "#{' ' * (redirects.count - 1)}#{result.result_uri} : META REFRESH (#{refresh_to})"
+        _follow!(result, refresh_to, nil)
       elsif result.success?
         success! result
       else
