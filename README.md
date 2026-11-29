@@ -24,6 +24,7 @@ A fast Ruby link checker with support for multiple HTTP libraries. Does not pars
     - [Redirects](#redirects)
     - [Meta Refresh](#meta-refresh)
     - [Fragments](#fragments)
+    - [URL Rewrites](#url-rewrites)
     - [Retry After](#retry-after)
     - [Retry Policy](#retry-policy)
     - [Rate Limits](#rate-limits)
@@ -304,6 +305,41 @@ Set `check_fragments: false` to check links without their fragments.
 checker = LinkChecker::Net::HTTP::Checker.new(check_fragments: false)
 ```
 
+#### URL Rewrites
+
+Some sites block link checkers or render their pages with scripts, but serve the same content from an API. Set `url_rewrites` to a list of rules that check another URL in place of a link. The first rule that matches a link rewrites it, and links that no rule matches are checked as usual. Rewrites are off by default.
+
+`LinkChecker::UrlRewrites::NPM` checks npm packages with the npm registry, which, unlike `www.npmjs.com`, doesn't answer link checkers with a challenge. It rewrites `https://www.npmjs.com/package/<name>` and `https://www.npmjs.com/<name>`, including scoped packages such as `@eslint/js`, to `https://registry.npmjs.org/<name>`, and an npm trends comparison such as `https://npmtrends.com/eslint-vs-prettier` to the registry URL of every package it compares.
+
+```ruby
+checker = LinkChecker::Net::HTTP::Checker.new(url_rewrites: [LinkChecker::UrlRewrites::NPM])
+checker.check('https://www.npmjs.com/package/eslint') # checks https://registry.npmjs.org/eslint
+```
+
+A rule is a hash with a `match` regular expression and a `to` replacement, which are passed to `String#sub` on the link, so `to` can refer to the groups of `match` with `\1` or `\k<name>`. Optional `headers` are sent to the host of the rewritten URL, but not to the hosts that it redirects to, and `fallback: true` checks the link itself when the rewritten URL doesn't succeed.
+
+```ruby
+checker = LinkChecker::Net::HTTP::Checker.new(
+  url_rewrites: [
+    {
+      match: %r{\Ahttps://www\.example\.org/wiki/(.+)\z},
+      to: 'https://api.example.org/pages/\\1',
+      headers: { 'Accept' => 'application/json' },
+      fallback: true
+    }
+  ]
+)
+```
+
+A rule can also be any object that responds to `call`, such as a lambda. It's called with the link's `URI` and returns `nil` to leave the link alone, a URL, a list of URLs, or `[url, headers]` pairs. Rewritten URLs must be absolute HTTP(S) URLs, otherwise `check` raises an `ArgumentError`.
+
+```ruby
+mirror = ->(uri) { "https://mirror.example.org#{uri.path}" if uri.host == 'www.example.org' }
+checker = LinkChecker::Net::HTTP::Checker.new(url_rewrites: [mirror])
+```
+
+A link with several rewritten URLs succeeds when they all succeed, otherwise its result is that of the first one that doesn't. Results and events report the submitted link as `result.uri` and the options passed to `check`, while `result.result_uri`, `result.code`, and `result.redirects` come from the reported rewritten URL, or from the link itself after a fallback, and `result.rewritten_uris` lists every rewritten URL. Rewritten URLs are [deduplicated](#deduplication) and [cached](#caching) like any other link, so links that rewrite to the same URL are checked once.
+
 #### Retry After
 
 Set `retry_after` to a minimum delay in seconds (default `0`). Optional `retry_backoff` multiplies that delay on successive retries (default `1`), and `retry_jitter` adds a random fraction between `0` and the configured value (default `0`, maximum `1`). All delays are capped by `max_retry_delay` (default `60` seconds).
@@ -583,7 +619,7 @@ Events are called with results, which contain the following properties.
 
 `result.reason` is one of `HTTP <status>` (such as `HTTP 404` or `HTTP 403`), `<name> challenge (HTTP <status>)` for an unsuccessful response that carries a known bot challenge (such as `Cloudflare challenge (HTTP 403)`), `Timeout`, `Connection error`, `Missing fragment #<fragment> (HTTP <status>)` for a page without the link's [fragment](#fragments), `Invalid meta refresh URL (HTTP <status>)` for a page whose [meta refresh](#meta-refresh) isn't a valid URL, `Redirect loop`, `Too many redirects`, `Invalid URL`, or `Error (<class name>)` for other errors.
 
-`result.to_h` returns a hash with the `url`, `result_url`, `method`, `code` (an integer, or `nil` for errors), `outcome`, `reason`, `redirects` (each with `url`, `code`, and `to`), `permanent_redirect`, `blocked`, `challenge` (the name of a detected bot challenge, such as `Cloudflare`, or `nil`), `cached`, `error` (the error message), `error_type`, `missing_fragment` (see [Fragments](#fragments)), and the `options` passed to `check`. It's suitable for JSON reports when those options are.
+`result.to_h` returns a hash with the `url`, `result_url`, `method`, `code` (an integer, or `nil` for errors), `outcome`, `reason`, `redirects` (each with `url`, `code`, and `to`), `permanent_redirect`, `blocked`, `challenge` (the name of a detected bot challenge, such as `Cloudflare`, or `nil`), `cached`, `error` (the error message), `error_type`, `missing_fragment` (see [Fragments](#fragments)), `rewritten_urls` (see [URL Rewrites](#url-rewrites)), and the `options` passed to `check`. It's suitable for JSON reports when those options are.
 
 ```ruby
 checker.on :complete do |result|
