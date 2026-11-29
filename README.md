@@ -486,10 +486,11 @@ checker = LinkChecker::Net::HTTP::Checker.new(logger: Logger.new($stdout))
 
 ## Benchmarks
 
-[benchmarks/check.rb](benchmarks/check.rb) compares the checkers on a fixed set of URLs, and [benchmarks/html.rb](benchmarks/html.rb) measures scanning pages for [fragments](#fragments) and [meta refreshes](#meta-refresh), without network requests.
+[benchmarks/check.rb](benchmarks/check.rb) compares the checkers on a fixed set of URLs, with network requests. [benchmarks/features.rb](benchmarks/features.rb) measures the time per link of each checker with plain links, [fragments](#fragments), [meta refreshes](#meta-refresh), [URL rewrites](#url-rewrites), and [caching](#caching), with WebMock responses instead of network requests, and [benchmarks/html.rb](benchmarks/html.rb) measures scanning pages for fragments and meta refreshes.
 
 ```
 bundle exec ruby -Ilib benchmarks/check.rb
+bundle exec ruby -Ilib benchmarks/features.rb
 bundle exec ruby -Ilib benchmarks/html.rb
 ```
 
