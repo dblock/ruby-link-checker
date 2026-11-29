@@ -15,11 +15,19 @@ module LinkChecker
           ]
           request = ::Protocol::HTTP::Request[method, uri.request_uri, headers]
           response = _call(client, request)
-          result! Result.new(uri, method, original_uri, request, response, options)
+          result! Result.new(uri, method, original_uri, request, response, options, body: _read_body(response))
         rescue StandardError => e
           result! ResultError.new(uri, method, original_uri, e, options)
         ensure
           response&.close
+        end
+
+        # Reads the body of a successful HTML GET, which other checkers' responses always include.
+        def _read_body(response)
+          return unless method.to_s.casecmp?('GET') && response.status.between?(200, 299)
+          return unless LinkChecker::HTML.html?(Headers.new(response.headers)['content-type'])
+
+          response.read
         end
 
         def _call(client, request)

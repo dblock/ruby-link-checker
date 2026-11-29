@@ -17,11 +17,12 @@ module LinkChecker
       # Wraps an Async::HTTP response to expose a `code` and case-insensitive
       # `headers`, similar to the other checkers' response objects.
       class Response
-        attr_reader :status, :headers
+        attr_reader :status, :headers, :body
 
-        def initialize(response)
+        def initialize(response, body = nil)
           @status = response.status
           @headers = Headers.new(response.headers)
+          @body = body
         end
 
         def code
@@ -32,9 +33,9 @@ module LinkChecker
       class Result < ::LinkChecker::Result
         attr_accessor :request, :response
 
-        def initialize(uri, method, original_uri, request, response, options)
+        def initialize(uri, method, original_uri, request, response, options, body: nil)
           @request = request
-          @response = response && Response.new(response)
+          @response = response && Response.new(response, body)
           super(uri, method, original_uri, options)
         end
 
@@ -58,6 +59,10 @@ module LinkChecker
           Headers.new(request.headers)
         end
 
+        def body
+          response&.body
+        end
+
         def response_headers
           response&.headers || {}
         end
@@ -74,7 +79,7 @@ module LinkChecker
           [301, 302, 303, 307, 308].include?(code)
         end
 
-        def success?
+        def http_success?
           return false unless response
 
           code >= 200 && code <= 299

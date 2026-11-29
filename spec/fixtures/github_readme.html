@@ -1,0 +1,688 @@
+<article class="markdown-body entry-content container-lg" itemprop="text"><p dir="auto"><a target="_blank" rel="noopener noreferrer" href="/dblock/ruby-link-checker/blob/main/assets/logo.svg"><img alt="ruby-link-checker" src="/dblock/ruby-link-checker/raw/main/assets/logo.svg" width="128" style="max-width: 100%;"></a></p>
+<div class="markdown-heading" dir="auto"><h1 tabindex="-1" class="heading-element" dir="auto">Fast Ruby Link Checker</h1><a id="user-content-fast-ruby-link-checker" class="anchor" aria-label="Permalink: Fast Ruby Link Checker" href="#fast-ruby-link-checker"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><a href="http://badge.fury.io/rb/ruby-link-checker" rel="nofollow"><img src="https://camo.githubusercontent.com/10c1230a791fef9b5e1c75f835f531ecc5c8ac3924114d14ae1eeeb9020bd7bd/687474703a2f2f696d672e736869656c64732e696f2f67656d2f762f727562792d6c696e6b2d636865636b65722e737667" alt="Gem Version" data-canonical-src="http://img.shields.io/gem/v/ruby-link-checker.svg" style="max-width: 100%;"></a>
+<a href="https://github.com/dblock/ruby-link-checker/actions/workflows/test.yml"><img src="https://github.com/dblock/ruby-link-checker/actions/workflows/test.yml/badge.svg?branch=main" alt="Build Status" style="max-width: 100%;"></a>
+<a href="https://codecov.io/gh/dblock/ruby-link-checker" rel="nofollow"><img src="https://camo.githubusercontent.com/e0269a1bb833aede4b5d6d067cceee8d72da1a617d12ab56ce794454fb785c7e/68747470733a2f2f636f6465636f762e696f2f67682f64626c6f636b2f727562792d6c696e6b2d636865636b65722f67726170682f62616467652e737667" alt="codecov" data-canonical-src="https://codecov.io/gh/dblock/ruby-link-checker/graph/badge.svg" style="max-width: 100%;"></a></p>
+<p dir="auto">A fast Ruby link checker with support for multiple HTTP libraries. Does not parse documents, just checks links. Fast. Anecdotal benchmarking on a M1 mac and T1 Internet yields ~50 URLs per second with <code>LinkChecker::Typhoeus::Hydra</code>.</p>
+<div class="markdown-heading" dir="auto"><h2 tabindex="-1" class="heading-element" dir="auto">Table of Contents</h2><a id="user-content-table-of-contents" class="anchor" aria-label="Permalink: Table of Contents" href="#table-of-contents"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li><a href="#usage">Usage</a>
+<ul dir="auto">
+<li><a href="#dependencies">Dependencies</a></li>
+<li><a href="#basic-usage">Basic Usage</a></li>
+<li><a href="#passing-options">Passing Options</a></li>
+<li><a href="#checkers">Checkers</a>
+<ul dir="auto">
+<li><a href="#linkcheckertyphoeushydra">LinkChecker::Typhoeus::Hydra</a></li>
+<li><a href="#linkcheckerasynchttp">LinkChecker::Async::HTTP</a></li>
+<li><a href="#linkcheckernethttp">LinkChecker::Net::HTTP</a></li>
+</ul>
+</li>
+<li><a href="#options">Options</a>
+<ul dir="auto">
+<li><a href="#retries">Retries</a></li>
+<li><a href="#redirects">Redirects</a></li>
+<li><a href="#retry-after">Retry After</a></li>
+<li><a href="#retry-policy">Retry Policy</a></li>
+<li><a href="#rate-limits">Rate Limits</a></li>
+<li><a href="#blocked-results">Blocked Results</a></li>
+<li><a href="#per-host-limits">Per-Host Limits</a></li>
+<li><a href="#results">Results</a></li>
+<li><a href="#methods">Methods</a></li>
+<li><a href="#deduplication">Deduplication</a></li>
+<li><a href="#caching">Caching</a></li>
+<li><a href="#logger">Logger</a></li>
+<li><a href="#user-agent">User-Agent</a></li>
+<li><a href="#headers">Headers</a></li>
+</ul>
+</li>
+<li><a href="#global-configuration">Global Configuration</a></li>
+<li><a href="#callbacks-and-events">Callbacks and Events</a></li>
+</ul>
+</li>
+<li><a href="#benchmarks">Benchmarks</a></li>
+<li><a href="#contributing">Contributing</a></li>
+<li><a href="#copyright-and-license">Copyright and License</a></li>
+</ul>
+<div class="markdown-heading" dir="auto"><h2 tabindex="-1" class="heading-element" dir="auto">Usage</h2><a id="user-content-usage" class="anchor" aria-label="Permalink: Usage" href="#usage"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="markdown-heading" dir="auto"><h3 tabindex="-1" class="heading-element" dir="auto">Dependencies</h3><a id="user-content-dependencies" class="anchor" aria-label="Permalink: Dependencies" href="#dependencies"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">The <a href="/dblock/ruby-link-checker/blob/main/lib/ruby-link-checker/typhoeus/hydra/checker.rb"><code>LinkChecker::Typhoeus::Hydra</code></a> link checker is recommended.</p>
+<p dir="auto">Add <code>typhoeus</code> and <code>ruby-link-checker</code> to your <code>Gemfile</code> and run <code>bundle install</code>.</p>
+<div class="highlight highlight-source-ruby notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="gem 'typhoeus'
+gem 'ruby-link-checker'"><pre><span class="pl-en">gem</span> <span class="pl-s">'typhoeus'</span>
+<span class="pl-en">gem</span> <span class="pl-s">'ruby-link-checker'</span></pre></div>
+<div class="markdown-heading" dir="auto"><h3 tabindex="-1" class="heading-element" dir="auto">Basic Usage</h3><a id="user-content-basic-usage" class="anchor" aria-label="Permalink: Basic Usage" href="#basic-usage"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="highlight highlight-source-ruby notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="require 'typhoeus'
+require 'ruby-link-checker'
+
+# create a new checker instance
+checker = LinkChecker::Typhoeus::Hydra::Checker.new
+
+# queue URLs to check
+links = [...]
+links.each do |url|
+  checker.check url
+end
+
+# run the checks
+checker.run
+
+# display buckets of results
+checker.results.each_pair do |bucket, results|
+  puts &quot;#{bucket}: #{results.size}&quot;
+end"><pre><span class="pl-en">require</span> <span class="pl-s">'typhoeus'</span>
+<span class="pl-en">require</span> <span class="pl-s">'ruby-link-checker'</span>
+
+<span class="pl-c"># create a new checker instance</span>
+<span class="pl-s1">checker</span> <span class="pl-c1">=</span> <span class="pl-v">LinkChecker</span>::<span class="pl-v">Typhoeus</span>::<span class="pl-v">Hydra</span>::<span class="pl-v">Checker</span><span class="pl-kos">.</span><span class="pl-en">new</span>
+
+<span class="pl-c"># queue URLs to check</span>
+<span class="pl-s1">links</span> <span class="pl-c1">=</span> <span class="pl-kos">[</span>...<span class="pl-kos">]</span>
+<span class="pl-s1">links</span><span class="pl-kos">.</span><span class="pl-en">each</span> <span class="pl-k">do</span> |<span class="pl-s1">url</span>|
+  <span class="pl-s1">checker</span><span class="pl-kos">.</span><span class="pl-en">check</span> <span class="pl-s1">url</span>
+<span class="pl-k">end</span>
+
+<span class="pl-c"># run the checks</span>
+<span class="pl-s1">checker</span><span class="pl-kos">.</span><span class="pl-en">run</span>
+
+<span class="pl-c"># display buckets of results</span>
+<span class="pl-s1">checker</span><span class="pl-kos">.</span><span class="pl-en">results</span><span class="pl-kos">.</span><span class="pl-en">each_pair</span> <span class="pl-k">do</span> |<span class="pl-s1">bucket</span><span class="pl-kos">,</span> <span class="pl-s1">results</span>|
+  <span class="pl-en">puts</span> <span class="pl-s">"<span class="pl-s1"><span class="pl-kos">#{</span><span class="pl-s1">bucket</span><span class="pl-kos">}</span></span>: <span class="pl-s1"><span class="pl-kos">#{</span><span class="pl-s1">results</span><span class="pl-kos">.</span><span class="pl-en">size</span><span class="pl-kos">}</span></span>"</span>
+<span class="pl-k">end</span></pre></div>
+<div class="markdown-heading" dir="auto"><h3 tabindex="-1" class="heading-element" dir="auto">Passing Options</h3><a id="user-content-passing-options" class="anchor" aria-label="Permalink: Passing Options" href="#passing-options"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">You can pipe custom options through <code>check</code> and retrieve them in events as follows.</p>
+<div class="highlight highlight-source-ruby notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="checker.check 'https://www.example.org', { location: 'page.html' }
+
+checker.on :success do |result|
+  result.options # contains { location: 'page.html' }
+end"><pre><span class="pl-en">checker</span><span class="pl-kos">.</span><span class="pl-en">check</span> <span class="pl-s">'https://www.example.org'</span><span class="pl-kos">,</span> <span class="pl-kos">{</span> <span class="pl-pds">location</span>: <span class="pl-s">'page.html'</span> <span class="pl-kos">}</span>
+
+<span class="pl-en">checker</span><span class="pl-kos">.</span><span class="pl-en">on</span> <span class="pl-pds">:success</span> <span class="pl-k">do</span> |<span class="pl-s1">result</span>|
+  <span class="pl-s1">result</span><span class="pl-kos">.</span><span class="pl-en">options</span> <span class="pl-c"># contains { location: 'page.html' }</span>
+<span class="pl-k">end</span></pre></div>
+<div class="markdown-heading" dir="auto"><h3 tabindex="-1" class="heading-element" dir="auto">Checkers</h3><a id="user-content-checkers" class="anchor" aria-label="Permalink: Checkers" href="#checkers"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="markdown-heading" dir="auto"><h4 tabindex="-1" class="heading-element" dir="auto"><a href="/dblock/ruby-link-checker/blob/main/lib/ruby-link-checker/typhoeus/hydra/checker.rb">LinkChecker::Typhoeus::Hydra</a></h4><a id="user-content-linkcheckertyphoeushydra" class="anchor" aria-label="Permalink: LinkChecker::Typhoeus::Hydra" href="#linkcheckertyphoeushydra"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Fast link checker that uses <a href="https://typhoeus.github.io/" rel="nofollow">Typhoeus</a>.</p>
+<div class="highlight highlight-source-ruby notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="require 'typhoeus'
+require 'ruby-link-checker'
+
+# create a new instance of a checker
+checker = LinkChecker::Typhoeus::Hydra::Checker.new(
+  hydra: {
+    # lower than the Typhoeus default of 200, seems to start breaking around 50+
+    max_concurrency: 25
+  }
+)
+
+# log requests and response codes
+checker.logger.level = Logger::INFO
+
+links = [...] # array of URLs
+links.each do |url|
+  checker.check url
+end
+
+# examine failures and errors as they come
+checker.on :error, :failure do |result|
+  puts &quot;FAIL: #{result}&quot;
+end    
+
+# execute Hydra#run, will block until all requests have completed
+checker.run
+
+# examine results
+checker.results.each_pair do |bucket, results|
+  puts &quot;#{bucket}: #{results.size}&quot;
+end"><pre><span class="pl-en">require</span> <span class="pl-s">'typhoeus'</span>
+<span class="pl-en">require</span> <span class="pl-s">'ruby-link-checker'</span>
+
+<span class="pl-c"># create a new instance of a checker</span>
+<span class="pl-s1">checker</span> <span class="pl-c1">=</span> <span class="pl-v">LinkChecker</span>::<span class="pl-v">Typhoeus</span>::<span class="pl-v">Hydra</span>::<span class="pl-v">Checker</span><span class="pl-kos">.</span><span class="pl-en">new</span><span class="pl-kos">(</span>
+  <span class="pl-pds">hydra</span>: <span class="pl-kos">{</span>
+    <span class="pl-c"># lower than the Typhoeus default of 200, seems to start breaking around 50+</span>
+    <span class="pl-pds">max_concurrency</span>: <span class="pl-c1">25</span>
+  <span class="pl-kos">}</span>
+<span class="pl-kos">)</span>
+
+<span class="pl-c"># log requests and response codes</span>
+<span class="pl-s1">checker</span><span class="pl-kos">.</span><span class="pl-en">logger</span><span class="pl-kos">.</span><span class="pl-en">level</span> <span class="pl-c1">=</span> <span class="pl-v">Logger</span>::<span class="pl-c1">INFO</span>
+
+<span class="pl-s1">links</span> <span class="pl-c1">=</span> <span class="pl-kos">[</span>...<span class="pl-kos">]</span> <span class="pl-c"># array of URLs</span>
+<span class="pl-s1">links</span><span class="pl-kos">.</span><span class="pl-en">each</span> <span class="pl-k">do</span> |<span class="pl-s1">url</span>|
+  <span class="pl-s1">checker</span><span class="pl-kos">.</span><span class="pl-en">check</span> <span class="pl-s1">url</span>
+<span class="pl-k">end</span>
+
+<span class="pl-c"># examine failures and errors as they come</span>
+<span class="pl-s1">checker</span><span class="pl-kos">.</span><span class="pl-en">on</span> <span class="pl-pds">:error</span><span class="pl-kos">,</span> <span class="pl-pds">:failure</span> <span class="pl-k">do</span> |<span class="pl-s1">result</span>|
+  <span class="pl-en">puts</span> <span class="pl-s">"FAIL: <span class="pl-s1"><span class="pl-kos">#{</span><span class="pl-s1">result</span><span class="pl-kos">}</span></span>"</span>
+<span class="pl-k">end</span>    
+
+<span class="pl-c"># execute Hydra#run, will block until all requests have completed</span>
+<span class="pl-s1">checker</span><span class="pl-kos">.</span><span class="pl-en">run</span>
+
+<span class="pl-c"># examine results</span>
+<span class="pl-s1">checker</span><span class="pl-kos">.</span><span class="pl-en">results</span><span class="pl-kos">.</span><span class="pl-en">each_pair</span> <span class="pl-k">do</span> |<span class="pl-s1">bucket</span><span class="pl-kos">,</span> <span class="pl-s1">results</span>|
+  <span class="pl-en">puts</span> <span class="pl-s">"<span class="pl-s1"><span class="pl-kos">#{</span><span class="pl-s1">bucket</span><span class="pl-kos">}</span></span>: <span class="pl-s1"><span class="pl-kos">#{</span><span class="pl-s1">results</span><span class="pl-kos">.</span><span class="pl-en">size</span><span class="pl-kos">}</span></span>"</span>
+<span class="pl-k">end</span></pre></div>
+<p dir="auto">You can pass <code>Typhoeus</code> timeout options into a new instance of a checker, or configure timeouts globally.</p>
+<div class="highlight highlight-source-ruby notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="LinkChecker::Typhoeus::Hydra.configure do |config|
+  config.timeout = 5
+  config.connecttimeout = 10
+end"><pre><span class="pl-v">LinkChecker</span>::<span class="pl-v">Typhoeus</span>::<span class="pl-v">Hydra</span><span class="pl-kos">.</span><span class="pl-en">configure</span> <span class="pl-k">do</span> |<span class="pl-s1">config</span>|
+  <span class="pl-s1">config</span><span class="pl-kos">.</span><span class="pl-en">timeout</span> <span class="pl-c1">=</span> <span class="pl-c1">5</span>
+  <span class="pl-s1">config</span><span class="pl-kos">.</span><span class="pl-en">connecttimeout</span> <span class="pl-c1">=</span> <span class="pl-c1">10</span>
+<span class="pl-k">end</span></pre></div>
+<div class="markdown-heading" dir="auto"><h4 tabindex="-1" class="heading-element" dir="auto"><a href="/dblock/ruby-link-checker/blob/main/lib/ruby-link-checker/async/http/checker.rb">LinkChecker::Async::HTTP</a></h4><a id="user-content-linkcheckerasynchttp" class="anchor" aria-label="Permalink: LinkChecker::Async::HTTP" href="#linkcheckerasynchttp"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Fast, concurrent link checker that uses <a href="https://github.com/socketry/async-http">async-http</a>.</p>
+<div class="highlight highlight-source-ruby notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="require 'async'
+require 'async/http'
+require 'ruby-link-checker'
+
+# create a new instance of a checker
+checker = LinkChecker::Async::HTTP::Checker.new
+
+# log requests and response codes
+checker.logger.level = Logger::INFO
+
+links = [...] # array of URLs
+links.each do |url|
+  checker.check url
+end
+
+# examine failures and errors as they come
+checker.on :error, :failure do |result|
+  puts &quot;FAIL: #{result}&quot;
+end
+
+# runs all queued checks concurrently, will block until all requests have completed
+checker.run
+
+# examine results
+checker.results.each_pair do |bucket, results|
+  puts &quot;#{bucket}: #{results.size}&quot;
+end"><pre><span class="pl-en">require</span> <span class="pl-s">'async'</span>
+<span class="pl-en">require</span> <span class="pl-s">'async/http'</span>
+<span class="pl-en">require</span> <span class="pl-s">'ruby-link-checker'</span>
+
+<span class="pl-c"># create a new instance of a checker</span>
+<span class="pl-s1">checker</span> <span class="pl-c1">=</span> <span class="pl-v">LinkChecker</span>::<span class="pl-v">Async</span>::<span class="pl-c1">HTTP</span>::<span class="pl-v">Checker</span><span class="pl-kos">.</span><span class="pl-en">new</span>
+
+<span class="pl-c"># log requests and response codes</span>
+<span class="pl-s1">checker</span><span class="pl-kos">.</span><span class="pl-en">logger</span><span class="pl-kos">.</span><span class="pl-en">level</span> <span class="pl-c1">=</span> <span class="pl-v">Logger</span>::<span class="pl-c1">INFO</span>
+
+<span class="pl-s1">links</span> <span class="pl-c1">=</span> <span class="pl-kos">[</span>...<span class="pl-kos">]</span> <span class="pl-c"># array of URLs</span>
+<span class="pl-s1">links</span><span class="pl-kos">.</span><span class="pl-en">each</span> <span class="pl-k">do</span> |<span class="pl-s1">url</span>|
+  <span class="pl-s1">checker</span><span class="pl-kos">.</span><span class="pl-en">check</span> <span class="pl-s1">url</span>
+<span class="pl-k">end</span>
+
+<span class="pl-c"># examine failures and errors as they come</span>
+<span class="pl-s1">checker</span><span class="pl-kos">.</span><span class="pl-en">on</span> <span class="pl-pds">:error</span><span class="pl-kos">,</span> <span class="pl-pds">:failure</span> <span class="pl-k">do</span> |<span class="pl-s1">result</span>|
+  <span class="pl-en">puts</span> <span class="pl-s">"FAIL: <span class="pl-s1"><span class="pl-kos">#{</span><span class="pl-s1">result</span><span class="pl-kos">}</span></span>"</span>
+<span class="pl-k">end</span>
+
+<span class="pl-c"># runs all queued checks concurrently, will block until all requests have completed</span>
+<span class="pl-s1">checker</span><span class="pl-kos">.</span><span class="pl-en">run</span>
+
+<span class="pl-c"># examine results</span>
+<span class="pl-s1">checker</span><span class="pl-kos">.</span><span class="pl-en">results</span><span class="pl-kos">.</span><span class="pl-en">each_pair</span> <span class="pl-k">do</span> |<span class="pl-s1">bucket</span><span class="pl-kos">,</span> <span class="pl-s1">results</span>|
+  <span class="pl-en">puts</span> <span class="pl-s">"<span class="pl-s1"><span class="pl-kos">#{</span><span class="pl-s1">bucket</span><span class="pl-kos">}</span></span>: <span class="pl-s1"><span class="pl-kos">#{</span><span class="pl-s1">results</span><span class="pl-kos">.</span><span class="pl-en">size</span><span class="pl-kos">}</span></span>"</span>
+<span class="pl-k">end</span></pre></div>
+<p dir="auto">You can pass <code>Async::HTTP</code> timeout options into a new instance of a checker, or configure timeouts globally.</p>
+<div class="highlight highlight-source-ruby notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="LinkChecker::Async::HTTP.configure do |config|
+  config.read_timeout = 5
+  config.open_timeout = 10
+end"><pre><span class="pl-v">LinkChecker</span>::<span class="pl-v">Async</span>::<span class="pl-c1">HTTP</span><span class="pl-kos">.</span><span class="pl-en">configure</span> <span class="pl-k">do</span> |<span class="pl-s1">config</span>|
+  <span class="pl-s1">config</span><span class="pl-kos">.</span><span class="pl-en">read_timeout</span> <span class="pl-c1">=</span> <span class="pl-c1">5</span>
+  <span class="pl-s1">config</span><span class="pl-kos">.</span><span class="pl-en">open_timeout</span> <span class="pl-c1">=</span> <span class="pl-c1">10</span>
+<span class="pl-k">end</span></pre></div>
+<p dir="auto">You can also force a specific HTTP protocol version, <code>:http1</code> or <code>:http2</code>, per instance or globally. By default, <code>async-http</code> negotiates the protocol version with the server.</p>
+<div class="highlight highlight-source-ruby notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="LinkChecker::Async::HTTP.configure do |config|
+  config.protocol = :http2
+end"><pre><span class="pl-v">LinkChecker</span>::<span class="pl-v">Async</span>::<span class="pl-c1">HTTP</span><span class="pl-kos">.</span><span class="pl-en">configure</span> <span class="pl-k">do</span> |<span class="pl-s1">config</span>|
+  <span class="pl-s1">config</span><span class="pl-kos">.</span><span class="pl-en">protocol</span> <span class="pl-c1">=</span> <span class="pl-pds">:http2</span>
+<span class="pl-k">end</span></pre></div>
+<p dir="auto">Async::HTTP reuses connection-pooling clients per scheme/host/port. Its default concurrency is unlimited; set <code>max_concurrency</code> to bound active requests without counting delayed retries against that limit.</p>
+<div class="highlight highlight-source-ruby notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="checker = LinkChecker::Async::HTTP::Checker.new(max_concurrency: 25)"><pre><span class="pl-s1">checker</span> <span class="pl-c1">=</span> <span class="pl-v">LinkChecker</span>::<span class="pl-v">Async</span>::<span class="pl-c1">HTTP</span>::<span class="pl-v">Checker</span><span class="pl-kos">.</span><span class="pl-en">new</span><span class="pl-kos">(</span><span class="pl-pds">max_concurrency</span>: <span class="pl-c1">25</span><span class="pl-kos">)</span></pre></div>
+<div class="markdown-heading" dir="auto"><h4 tabindex="-1" class="heading-element" dir="auto"><a href="/dblock/ruby-link-checker/blob/main/lib/ruby-link-checker/net/http/checker.rb">LinkChecker::Net::HTTP</a></h4><a id="user-content-linkcheckernethttp" class="anchor" aria-label="Permalink: LinkChecker::Net::HTTP" href="#linkcheckernethttp"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Slow, sequential checker. It checks each link when it's submitted; call <code>checker.run</code> afterwards to finish the run, for example to <a href="#caching">prune the cache</a>.</p>
+<div class="highlight highlight-source-ruby notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="require 'net/http'
+require 'ruby-link-checker'
+
+# create a new instance of a checker
+checker = LinkChecker::Net::HTTP::Checker.new
+
+# log requests and response codes
+checker.logger.level = Logger::INFO
+
+links = [...] # array of URLs
+links.each do |url|
+  checker.check url
+end
+
+# examine results
+checker.results.each_pair do |bucket, results|
+  puts &quot;#{bucket}: #{results.size}&quot;
+end"><pre><span class="pl-en">require</span> <span class="pl-s">'net/http'</span>
+<span class="pl-en">require</span> <span class="pl-s">'ruby-link-checker'</span>
+
+<span class="pl-c"># create a new instance of a checker</span>
+<span class="pl-s1">checker</span> <span class="pl-c1">=</span> <span class="pl-v">LinkChecker</span>::<span class="pl-v">Net</span>::<span class="pl-c1">HTTP</span>::<span class="pl-v">Checker</span><span class="pl-kos">.</span><span class="pl-en">new</span>
+
+<span class="pl-c"># log requests and response codes</span>
+<span class="pl-s1">checker</span><span class="pl-kos">.</span><span class="pl-en">logger</span><span class="pl-kos">.</span><span class="pl-en">level</span> <span class="pl-c1">=</span> <span class="pl-v">Logger</span>::<span class="pl-c1">INFO</span>
+
+<span class="pl-s1">links</span> <span class="pl-c1">=</span> <span class="pl-kos">[</span>...<span class="pl-kos">]</span> <span class="pl-c"># array of URLs</span>
+<span class="pl-s1">links</span><span class="pl-kos">.</span><span class="pl-en">each</span> <span class="pl-k">do</span> |<span class="pl-s1">url</span>|
+  <span class="pl-s1">checker</span><span class="pl-kos">.</span><span class="pl-en">check</span> <span class="pl-s1">url</span>
+<span class="pl-k">end</span>
+
+<span class="pl-c"># examine results</span>
+<span class="pl-s1">checker</span><span class="pl-kos">.</span><span class="pl-en">results</span><span class="pl-kos">.</span><span class="pl-en">each_pair</span> <span class="pl-k">do</span> |<span class="pl-s1">bucket</span><span class="pl-kos">,</span> <span class="pl-s1">results</span>|
+  <span class="pl-en">puts</span> <span class="pl-s">"<span class="pl-s1"><span class="pl-kos">#{</span><span class="pl-s1">bucket</span><span class="pl-kos">}</span></span>: <span class="pl-s1"><span class="pl-kos">#{</span><span class="pl-s1">results</span><span class="pl-kos">.</span><span class="pl-en">size</span><span class="pl-kos">}</span></span>"</span>
+<span class="pl-k">end</span></pre></div>
+<p dir="auto">You can pass <code>Net::HTTP</code> timeout options into a new instance of a checker, or configure timeouts globally.</p>
+<div class="highlight highlight-source-ruby notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="LinkChecker::Net::HTTP.configure do |config|
+  config.read_timeout = 5
+  config.open_timeout = 10
+end"><pre><span class="pl-v">LinkChecker</span>::<span class="pl-v">Net</span>::<span class="pl-c1">HTTP</span><span class="pl-kos">.</span><span class="pl-en">configure</span> <span class="pl-k">do</span> |<span class="pl-s1">config</span>|
+  <span class="pl-s1">config</span><span class="pl-kos">.</span><span class="pl-en">read_timeout</span> <span class="pl-c1">=</span> <span class="pl-c1">5</span>
+  <span class="pl-s1">config</span><span class="pl-kos">.</span><span class="pl-en">open_timeout</span> <span class="pl-c1">=</span> <span class="pl-c1">10</span>
+<span class="pl-k">end</span></pre></div>
+<div class="markdown-heading" dir="auto"><h3 tabindex="-1" class="heading-element" dir="auto">Options</h3><a id="user-content-options" class="anchor" aria-label="Permalink: Options" href="#options"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="markdown-heading" dir="auto"><h4 tabindex="-1" class="heading-element" dir="auto">Retries</h4><a id="user-content-retries" class="anchor" aria-label="Permalink: Retries" href="#retries"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">By default link checkers only retry <a href="#rate-limits">rate-limited responses</a>. Set <code>retries</code> to enable retries for transient connection errors/timeouts and HTTP statuses 408, 425, 429, 500, 502, 503, and 504. Permanent HTTP failures and invalid URLs are not retried. HEAD-to-GET fallback still applies independently of the retry policy. The retry budget is shared across methods: with <code>retries: 2</code>, repeated transient failures produce <code>HEAD</code>, <code>HEAD</code>, <code>HEAD</code>, then <code>GET</code>.</p>
+<div class="highlight highlight-source-ruby notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="checker = LinkChecker::Net::HTTP::Checker.new(retries: 1)"><pre><span class="pl-s1">checker</span> <span class="pl-c1">=</span> <span class="pl-v">LinkChecker</span>::<span class="pl-v">Net</span>::<span class="pl-c1">HTTP</span>::<span class="pl-v">Checker</span><span class="pl-kos">.</span><span class="pl-en">new</span><span class="pl-kos">(</span><span class="pl-pds">retries</span>: <span class="pl-c1">1</span><span class="pl-kos">)</span></pre></div>
+<div class="markdown-heading" dir="auto"><h4 tabindex="-1" class="heading-element" dir="auto">Redirects</h4><a id="user-content-redirects" class="anchor" aria-label="Permalink: Redirects" href="#redirects"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Checkers follow up to 20 redirects per attempt and detect redirect loops. Relative redirects are resolved against the current response URL. Set <code>max_redirects</code> to change the limit, or use <code>0</code> to disable redirects.</p>
+<div class="highlight highlight-source-ruby notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="checker = LinkChecker::Typhoeus::Hydra::Checker.new(max_redirects: 10)"><pre><span class="pl-s1">checker</span> <span class="pl-c1">=</span> <span class="pl-v">LinkChecker</span>::<span class="pl-v">Typhoeus</span>::<span class="pl-v">Hydra</span>::<span class="pl-v">Checker</span><span class="pl-kos">.</span><span class="pl-en">new</span><span class="pl-kos">(</span><span class="pl-pds">max_redirects</span>: <span class="pl-c1">10</span><span class="pl-kos">)</span></pre></div>
+<p dir="auto">Final results expose the redirect hops that led to them as <code>result.redirects</code>, oldest first, each a <code>LinkChecker::Redirect</code> with the responding <code>uri</code>, its status <code>code</code>, the resolved target <code>to</code>, and <code>permanent?</code> for 301 and 308. Use <code>result.permanent_redirect?</code> to suggest updating links that moved permanently. Only the hops of the final attempt are included: when <code>HEAD</code> fails after redirects and <code>GET</code> is tried, <code>redirects</code> lists the <code>GET</code> hops. Redirect loop and limit errors include the hops that led to them.</p>
+<div class="highlight highlight-source-ruby notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="checker.on :success do |result|
+  puts &quot;#{result.uri} moved permanently to #{result.result_uri}&quot; if result.permanent_redirect?
+end"><pre><span class="pl-en">checker</span><span class="pl-kos">.</span><span class="pl-en">on</span> <span class="pl-pds">:success</span> <span class="pl-k">do</span> |<span class="pl-s1">result</span>|
+  <span class="pl-en">puts</span> <span class="pl-s">"<span class="pl-s1"><span class="pl-kos">#{</span><span class="pl-s1">result</span><span class="pl-kos">.</span><span class="pl-en">uri</span><span class="pl-kos">}</span></span> moved permanently to <span class="pl-s1"><span class="pl-kos">#{</span><span class="pl-s1">result</span><span class="pl-kos">.</span><span class="pl-en">result_uri</span><span class="pl-kos">}</span></span>"</span> <span class="pl-k">if</span> <span class="pl-s1">result</span><span class="pl-kos">.</span><span class="pl-en">permanent_redirect?</span>
+<span class="pl-k">end</span></pre></div>
+<div class="markdown-heading" dir="auto"><h4 tabindex="-1" class="heading-element" dir="auto">Retry After</h4><a id="user-content-retry-after" class="anchor" aria-label="Permalink: Retry After" href="#retry-after"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Set <code>retry_after</code> to a minimum delay in seconds (default <code>0</code>). Optional <code>retry_backoff</code> multiplies that delay on successive retries (default <code>1</code>), and <code>retry_jitter</code> adds a random fraction between <code>0</code> and the configured value (default <code>0</code>, maximum <code>1</code>). All delays are capped by <code>max_retry_delay</code> (default <code>60</code> seconds).</p>
+<div class="highlight highlight-source-ruby notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="checker = LinkChecker::Typhoeus::Hydra::Checker.new(
+  retries: 2,
+  retry_after: 1,
+  retry_backoff: 2,
+  retry_jitter: 0.1,
+  respect_retry_after: true,
+  max_retry_delay: 60
+)"><pre><span class="pl-s1">checker</span> <span class="pl-c1">=</span> <span class="pl-v">LinkChecker</span>::<span class="pl-v">Typhoeus</span>::<span class="pl-v">Hydra</span>::<span class="pl-v">Checker</span><span class="pl-kos">.</span><span class="pl-en">new</span><span class="pl-kos">(</span>
+  <span class="pl-pds">retries</span>: <span class="pl-c1">2</span><span class="pl-kos">,</span>
+  <span class="pl-pds">retry_after</span>: <span class="pl-c1">1</span><span class="pl-kos">,</span>
+  <span class="pl-pds">retry_backoff</span>: <span class="pl-c1">2</span><span class="pl-kos">,</span>
+  <span class="pl-pds">retry_jitter</span>: <span class="pl-c1">0.1</span><span class="pl-kos">,</span>
+  <span class="pl-pds">respect_retry_after</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span>
+  <span class="pl-pds">max_retry_delay</span>: <span class="pl-c1">60</span>
+<span class="pl-kos">)</span></pre></div>
+<p dir="auto">With <code>respect_retry_after: true</code> (default <code>false</code>), HTTP <code>Retry-After</code> delta-seconds and dates provide a minimum delay, subject to the same cap. Invalid or past dates are ignored. Async delays yield without blocking other requests. Hydra queues delayed retries after the active batch drains, so actual delays can exceed the configured minimum without blocking completion callbacks. Delays apply to retries, not ordinary HEAD-to-GET fallback.</p>
+<div class="markdown-heading" dir="auto"><h4 tabindex="-1" class="heading-element" dir="auto">Retry Policy</h4><a id="user-content-retry-policy" class="anchor" aria-label="Permalink: Retry Policy" href="#retry-policy"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Customize <code>retry_status_codes</code> to choose retryable HTTP statuses. Set it to <code>nil</code> to restore the previous behavior of retrying every failure and error, including malformed URLs and programming errors.</p>
+<div class="highlight highlight-source-ruby notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="checker = LinkChecker::Net::HTTP::Checker.new(retries: 1, retry_status_codes: [429, 503])"><pre><span class="pl-s1">checker</span> <span class="pl-c1">=</span> <span class="pl-v">LinkChecker</span>::<span class="pl-v">Net</span>::<span class="pl-c1">HTTP</span>::<span class="pl-v">Checker</span><span class="pl-kos">.</span><span class="pl-en">new</span><span class="pl-kos">(</span><span class="pl-pds">retries</span>: <span class="pl-c1">1</span><span class="pl-kos">,</span> <span class="pl-pds">retry_status_codes</span>: <span class="pl-kos">[</span><span class="pl-c1">429</span><span class="pl-kos">,</span> <span class="pl-c1">503</span><span class="pl-kos">]</span><span class="pl-kos">)</span></pre></div>
+<div class="markdown-heading" dir="auto"><h4 tabindex="-1" class="heading-element" dir="auto">Rate Limits</h4><a id="user-content-rate-limits" class="anchor" aria-label="Permalink: Rate Limits" href="#rate-limits"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Rate-limited responses (429 Too Many Requests) are retried with exponential backoff per host, on their own budget, independently of <code>retries</code>. A rate-limited response pauses every later request to the same host, not just the retried one, for <code>rate_limit_backoff</code> seconds (default <code>1</code>), doubling with each further rate-limited response from that host (1s, 2s, 4s, ...). A <code>Retry-After</code> header that asks for longer is honored, and every pause is capped at <code>max_rate_limit_delay</code> seconds (default <code>30</code>). Rate-limited responses that arrive while the host is already paused, such as the rest of a burst, don't increase the backoff, and any response from the host that isn't rate limited resets it.</p>
+<p dir="auto">Each link is retried up to <code>rate_limit_retries</code> times (default <code>2</code>) when rate limited. After that, the general <a href="#retry-policy">retry policy</a> applies, and a link that's still rate limited is reported as <a href="#blocked-results">blocked</a> (or failed if 429 isn't in <code>blocked_status_codes</code>). Set <code>rate_limit_retries: 0</code> to disable rate limit backoff entirely.</p>
+<div class="highlight highlight-source-ruby notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="checker = LinkChecker::Typhoeus::Hydra::Checker.new(
+  rate_limit_retries: 3,
+  rate_limit_backoff: 2,
+  max_rate_limit_delay: 60,
+  rate_limit_status_codes: [429, 503]
+)"><pre><span class="pl-s1">checker</span> <span class="pl-c1">=</span> <span class="pl-v">LinkChecker</span>::<span class="pl-v">Typhoeus</span>::<span class="pl-v">Hydra</span>::<span class="pl-v">Checker</span><span class="pl-kos">.</span><span class="pl-en">new</span><span class="pl-kos">(</span>
+  <span class="pl-pds">rate_limit_retries</span>: <span class="pl-c1">3</span><span class="pl-kos">,</span>
+  <span class="pl-pds">rate_limit_backoff</span>: <span class="pl-c1">2</span><span class="pl-kos">,</span>
+  <span class="pl-pds">max_rate_limit_delay</span>: <span class="pl-c1">60</span><span class="pl-kos">,</span>
+  <span class="pl-pds">rate_limit_status_codes</span>: <span class="pl-kos">[</span><span class="pl-c1">429</span><span class="pl-kos">,</span> <span class="pl-c1">503</span><span class="pl-kos">]</span>
+<span class="pl-kos">)</span></pre></div>
+<p dir="auto">Use <code>rate_limit_status_codes</code> (default <code>[429]</code>) to treat other statuses, such as 503, as rate limits. Pauses use the same per-host scheduling as <a href="#per-host-limits">per-host limits</a>: Hydra holds back requests to a paused host until the active batch drains, but can't recall requests it already started, so combine rate limit backoff with <code>max_concurrency_per_host</code> to keep bursts small. Rate limit retries publish <code>:retry</code> like other retries.</p>
+<div class="markdown-heading" dir="auto"><h4 tabindex="-1" class="heading-element" dir="auto">Blocked Results</h4><a id="user-content-blocked-results" class="anchor" aria-label="Permalink: Blocked Results" href="#blocked-results"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Bot protection often answers automated requests with 401, 403, 429, or a non-standard status, such as LinkedIn's 999, even though the page exists. By default, checkers report links with those final status codes as blocked (unverified) instead of failed. Customize <code>blocked_status_codes</code> (default <code>[401, 403, 429, 999]</code>) to choose the statuses, or set it to <code>[]</code> to report them as failures, as versions before 0.6.0 did.</p>
+<div class="highlight highlight-source-ruby notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="checker = LinkChecker::Typhoeus::Hydra::Checker.new(
+  blocked_status_codes: [403, 999]
+)
+
+checker.on :blocked do |result|
+  puts &quot;UNVERIFIED: #{result}&quot; # result.blocked? == true, result.failure? == false
+end"><pre><span class="pl-s1">checker</span> <span class="pl-c1">=</span> <span class="pl-v">LinkChecker</span>::<span class="pl-v">Typhoeus</span>::<span class="pl-v">Hydra</span>::<span class="pl-v">Checker</span><span class="pl-kos">.</span><span class="pl-en">new</span><span class="pl-kos">(</span>
+  <span class="pl-pds">blocked_status_codes</span>: <span class="pl-kos">[</span><span class="pl-c1">403</span><span class="pl-kos">,</span> <span class="pl-c1">999</span><span class="pl-kos">]</span>
+<span class="pl-kos">)</span>
+
+<span class="pl-s1">checker</span><span class="pl-kos">.</span><span class="pl-en">on</span> <span class="pl-pds">:blocked</span> <span class="pl-k">do</span> |<span class="pl-s1">result</span>|
+  <span class="pl-en">puts</span> <span class="pl-s">"UNVERIFIED: <span class="pl-s1"><span class="pl-kos">#{</span><span class="pl-s1">result</span><span class="pl-kos">}</span></span>"</span> <span class="pl-c"># result.blocked? == true, result.failure? == false</span>
+<span class="pl-k">end</span></pre></div>
+<p dir="auto">A link is blocked when its final result, after retries, redirects, and the <code>HEAD</code> to <code>GET</code> fallback, has one of those status codes. Blocked results publish <code>:blocked</code> instead of <code>:failure</code> and are collected in <code>results[:blocked]</code>. Retries still apply first, so a 429 that is in <code>retry_status_codes</code> is retried before being reported as blocked. Errors, such as timeouts, are never blocked. Blocked results are only cached with a <a href="#caching"><code>blocked_ttl</code></a>.</p>
+<p dir="auto">By default, <code>detect_challenges</code> also reports non-successful responses that carry a known bot challenge as blocked, whatever their status code. Combined with a narrower <code>blocked_status_codes</code>, such as <code>[]</code>, this lets an ordinary 403 remain a failure while a challenged one is blocked. Challenge detection currently recognizes Cloudflare's <a href="https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/detect-response/" rel="nofollow"><code>cf-mitigated: challenge</code></a> response header. Set <code>detect_challenges: false</code> to report challenged responses as failures.</p>
+<div class="highlight highlight-source-ruby notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="checker = LinkChecker::Typhoeus::Hydra::Checker.new(detect_challenges: false)"><pre><span class="pl-s1">checker</span> <span class="pl-c1">=</span> <span class="pl-v">LinkChecker</span>::<span class="pl-v">Typhoeus</span>::<span class="pl-v">Hydra</span>::<span class="pl-v">Checker</span><span class="pl-kos">.</span><span class="pl-en">new</span><span class="pl-kos">(</span><span class="pl-pds">detect_challenges</span>: <span class="pl-c1">false</span><span class="pl-kos">)</span></pre></div>
+<div class="markdown-heading" dir="auto"><h4 tabindex="-1" class="heading-element" dir="auto">Per-Host Limits</h4><a id="user-content-per-host-limits" class="anchor" aria-label="Permalink: Per-Host Limits" href="#per-host-limits"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Many links to the same host arrive as one burst, which bot protection and rate limits react to. Set <code>max_concurrency_per_host</code> to bound the requests in flight to one host (default <code>nil</code>, unlimited), and <code>min_host_interval</code> to the minimum number of seconds between the starts of consecutive requests to one host (default <code>0</code>). Hosts are compared case-insensitively, ignoring scheme and port, and the limits apply to every request, including redirects and retries.</p>
+<div class="highlight highlight-source-ruby notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="checker = LinkChecker::Typhoeus::Hydra::Checker.new(
+  max_concurrency_per_host: 2,
+  min_host_interval: 0.5
+)"><pre><span class="pl-s1">checker</span> <span class="pl-c1">=</span> <span class="pl-v">LinkChecker</span>::<span class="pl-v">Typhoeus</span>::<span class="pl-v">Hydra</span>::<span class="pl-v">Checker</span><span class="pl-kos">.</span><span class="pl-en">new</span><span class="pl-kos">(</span>
+  <span class="pl-pds">max_concurrency_per_host</span>: <span class="pl-c1">2</span><span class="pl-kos">,</span>
+  <span class="pl-pds">min_host_interval</span>: <span class="pl-c1">0.5</span>
+<span class="pl-kos">)</span></pre></div>
+<p dir="auto">Limits per host apply in addition to the global <code>max_concurrency</code> of <code>LinkChecker::Async::HTTP</code> and Hydra's <code>max_concurrency</code>. Hydra holds requests per host and hands them to Hydra as slots free up; requests that must wait for <code>min_host_interval</code> are handed over once the active batch drains, like delayed retries, so actual intervals can exceed the minimum. <code>LinkChecker::Net::HTTP</code> is sequential, so only <code>min_host_interval</code> changes its behavior. Neither setting affects <a href="#deduplication">deduplication</a> or <a href="#caching">caching</a> identity.</p>
+<div class="markdown-heading" dir="auto"><h4 tabindex="-1" class="heading-element" dir="auto">Results</h4><a id="user-content-results" class="anchor" aria-label="Permalink: Results" href="#results"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">By default checkers collect results.</p>
+<div class="highlight highlight-source-ruby notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="checker = LinkChecker::Net::HTTP::Checker.new
+...
+checker.run
+
+checker.results # =&gt; { error: [...], failure: [...], success: [...], blocked: [...] }"><pre><span class="pl-s1">checker</span> <span class="pl-c1">=</span> <span class="pl-v">LinkChecker</span>::<span class="pl-v">Net</span>::<span class="pl-c1">HTTP</span>::<span class="pl-v">Checker</span><span class="pl-kos">.</span><span class="pl-en">new</span>
+...
+<span class="pl-s1">checker</span><span class="pl-kos">.</span><span class="pl-en">run</span>
+
+<span class="pl-s1">checker</span><span class="pl-kos">.</span><span class="pl-en">results</span> <span class="pl-c"># =&gt; { error: [...], failure: [...], success: [...], blocked: [...] }</span></pre></div>
+<p dir="auto">You can disable this with <code>results: false</code>.</p>
+<div class="highlight highlight-source-ruby notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="checker = LinkChecker::Net::HTTP::Checker.new(results: false)
+...
+checker.run
+
+checker.results # =&gt; nil"><pre><span class="pl-s1">checker</span> <span class="pl-c1">=</span> <span class="pl-v">LinkChecker</span>::<span class="pl-v">Net</span>::<span class="pl-c1">HTTP</span>::<span class="pl-v">Checker</span><span class="pl-kos">.</span><span class="pl-en">new</span><span class="pl-kos">(</span><span class="pl-pds">results</span>: <span class="pl-c1">false</span><span class="pl-kos">)</span>
+...
+<span class="pl-s1">checker</span><span class="pl-kos">.</span><span class="pl-en">run</span>
+
+<span class="pl-s1">checker</span><span class="pl-kos">.</span><span class="pl-en">results</span> <span class="pl-c"># =&gt; nil</span></pre></div>
+<div class="markdown-heading" dir="auto"><h4 tabindex="-1" class="heading-element" dir="auto">Methods</h4><a id="user-content-methods" class="anchor" aria-label="Permalink: Methods" href="#methods"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">By default checkers try a <code>HEAD</code> request, followed by a <code>GET</code> if <code>HEAD</code> fails. You can change this behavior by specifying other methods.</p>
+<p dir="auto">The following examples disables <code>GET</code> and only makes <code>HEAD</code> requests.</p>
+<div class="highlight highlight-source-ruby notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="checker = LinkChecker::Net::HTTP::Checker.new(methods: %w[HEAD])"><pre><span class="pl-s1">checker</span> <span class="pl-c1">=</span> <span class="pl-v">LinkChecker</span>::<span class="pl-v">Net</span>::<span class="pl-c1">HTTP</span>::<span class="pl-v">Checker</span><span class="pl-kos">.</span><span class="pl-en">new</span><span class="pl-kos">(</span><span class="pl-pds">methods</span>: <span class="pl-kos">%w[</span><span class="pl-s">HEAD</span><span class="pl-kos">]</span><span class="pl-kos">)</span></pre></div>
+<div class="markdown-heading" dir="auto"><h4 tabindex="-1" class="heading-element" dir="auto">Deduplication</h4><a id="user-content-deduplication" class="anchor" aria-label="Permalink: Deduplication" href="#deduplication"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Set <code>deduplicate: true</code> to coalesce identical in-flight requests and reuse successful results for the lifetime of the checker. Failures and errors are rechecked after completion. Each submission still receives its own result events and metadata, including events emitted before it joined an in-flight check. Deduplication is disabled by default.</p>
+<div class="highlight highlight-source-ruby notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="checker = LinkChecker::Typhoeus::Hydra::Checker.new(deduplicate: true)
+checker.check('https://www.example.org', location: 'one.html')
+checker.check('https://www.example.org', location: 'two.html')
+checker.run # one check, two sets of result events"><pre><span class="pl-s1">checker</span> <span class="pl-c1">=</span> <span class="pl-v">LinkChecker</span>::<span class="pl-v">Typhoeus</span>::<span class="pl-v">Hydra</span>::<span class="pl-v">Checker</span><span class="pl-kos">.</span><span class="pl-en">new</span><span class="pl-kos">(</span><span class="pl-pds">deduplicate</span>: <span class="pl-c1">true</span><span class="pl-kos">)</span>
+<span class="pl-s1">checker</span><span class="pl-kos">.</span><span class="pl-en">check</span><span class="pl-kos">(</span><span class="pl-s">'https://www.example.org'</span><span class="pl-kos">,</span> <span class="pl-pds">location</span>: <span class="pl-s">'one.html'</span><span class="pl-kos">)</span>
+<span class="pl-s1">checker</span><span class="pl-kos">.</span><span class="pl-en">check</span><span class="pl-kos">(</span><span class="pl-s">'https://www.example.org'</span><span class="pl-kos">,</span> <span class="pl-pds">location</span>: <span class="pl-s">'two.html'</span><span class="pl-kos">)</span>
+<span class="pl-s1">checker</span><span class="pl-kos">.</span><span class="pl-en">run</span> <span class="pl-c"># one check, two sets of result events</span></pre></div>
+<p dir="auto">Identity includes the URL with its query values, but not its <code>#fragment</code>, which is never sent to the server, so links that differ only by fragment share one check. Each submission's results still report its own URL, fragment included. Identity also includes the transport, methods, headers, host headers, user-agent, and request-related settings. Changing those settings prevents reuse. URLs containing user-info credentials bypass deduplication and caching.</p>
+<div class="markdown-heading" dir="auto"><h4 tabindex="-1" class="heading-element" dir="auto">Caching</h4><a id="user-content-caching" class="anchor" aria-label="Permalink: Caching" href="#caching"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Persistent success caching is disabled by default. Enable it with an explicit file path and positive TTL in seconds. Recent successful checks can then be reused across checker instances; failures and errors are never stored.</p>
+<p dir="auto">Add an optional <code>blocked_ttl</code> in seconds to also reuse <a href="#blocked-results">blocked results</a> for a shorter period, so that bot-walled hosts aren't requested on every run but are still rechecked regularly. Blocked results are not cached without it. A cached blocked result is reused only while the checker's <code>blocked_status_codes</code> or <code>detect_challenges</code> still classify it as blocked; otherwise the link is checked again. Cache hits for blocked results emit <code>:result</code>, <code>:blocked</code>, and <code>:complete</code> with <code>cached? == true</code>.</p>
+<div class="highlight highlight-source-ruby notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="checker = LinkChecker::Typhoeus::Hydra::Checker.new(
+  blocked_status_codes: [401, 403, 429, 999],
+  cache: { file: 'tmp/link-checker/cache.json', ttl: 7 * 24 * 3600, blocked_ttl: 24 * 3600 }
+)
+``` Cache writes are atomic and locked, and unreadable or malformed files fall back to normal checking.
+
+```ruby
+checker = LinkChecker::Typhoeus::Hydra::Checker.new(
+  deduplicate: true,
+  cache: { file: 'tmp/link-checker/cache.json', ttl: 3600 }
+)"><pre><span class="pl-s1">checker</span> <span class="pl-c1">=</span> <span class="pl-v">LinkChecker</span>::<span class="pl-v">Typhoeus</span>::<span class="pl-v">Hydra</span>::<span class="pl-v">Checker</span><span class="pl-kos">.</span><span class="pl-en">new</span><span class="pl-kos">(</span>
+  <span class="pl-pds">blocked_status_codes</span>: <span class="pl-kos">[</span><span class="pl-c1">401</span><span class="pl-kos">,</span> <span class="pl-c1">403</span><span class="pl-kos">,</span> <span class="pl-c1">429</span><span class="pl-kos">,</span> <span class="pl-c1">999</span><span class="pl-kos">]</span><span class="pl-kos">,</span>
+  <span class="pl-pds">cache</span>: <span class="pl-kos">{</span> <span class="pl-pds">file</span>: <span class="pl-s">'tmp/link-checker/cache.json'</span><span class="pl-kos">,</span> <span class="pl-pds">ttl</span>: <span class="pl-c1">7</span> * <span class="pl-c1">24</span> * <span class="pl-c1">3600</span><span class="pl-kos">,</span> <span class="pl-pds">blocked_ttl</span>: <span class="pl-c1">24</span> * <span class="pl-c1">3600</span> <span class="pl-kos">}</span>
+<span class="pl-kos">)</span>
+<span class="pl-s">``</span><span class="pl-kos"></span><span class="pl-s">` Cache writes are atomic and locked, and unreadable or malformed files fall back to normal checking.</span>
+<span class="pl-s"></span>
+<span class="pl-s">`</span><span class="pl-kos"></span><span class="pl-s">``</span><span class="pl-kos"></span><span class="pl-en">ruby</span>
+<span class="pl-s1">checker</span> <span class="pl-c1">=</span> <span class="pl-v">LinkChecker</span>::<span class="pl-v">Typhoeus</span>::<span class="pl-v">Hydra</span>::<span class="pl-v">Checker</span><span class="pl-kos">.</span><span class="pl-en">new</span><span class="pl-kos">(</span>
+  <span class="pl-pds">deduplicate</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span>
+  <span class="pl-pds">cache</span>: <span class="pl-kos">{</span> <span class="pl-pds">file</span>: <span class="pl-s">'tmp/link-checker/cache.json'</span><span class="pl-kos">,</span> <span class="pl-pds">ttl</span>: <span class="pl-c1">3600</span> <span class="pl-kos">}</span>
+<span class="pl-kos">)</span></pre></div>
+<p dir="auto">Each cache hit emits <code>:result</code> and <code>:success</code> with the new submission's metadata and <code>cached? == true</code>. Persistent hits return <code>LinkChecker::CachedResult</code> with the HTTP method, status, original/final URIs, redirect hops, and metadata; native request/response objects and headers are not persisted. Results whose final URL or any redirect hop contains user-info credentials are not written. Cache files written by versions before 0.6.0 are ignored and rewritten. Add the cache directory to your ignore rules.</p>
+<p dir="auto">Entries for links that are no longer checked stay in the cache file until they expire. Set <code>prune: true</code> to remove every entry that the checker didn't use when <code>checker.run</code> finishes, or call <code>checker.prune_cache!</code>, which returns the number of entries removed. Pruning is off by default: enable it only when each run checks every link that should stay cached, not for partial runs, such as incremental builds, and not with a cache file shared by checkers that check different links.</p>
+<div class="highlight highlight-source-ruby notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="checker = LinkChecker::Typhoeus::Hydra::Checker.new(
+  cache: { file: 'tmp/link-checker/cache.json', ttl: 7 * 24 * 3600, prune: true }
+)"><pre><span class="pl-s1">checker</span> <span class="pl-c1">=</span> <span class="pl-v">LinkChecker</span>::<span class="pl-v">Typhoeus</span>::<span class="pl-v">Hydra</span>::<span class="pl-v">Checker</span><span class="pl-kos">.</span><span class="pl-en">new</span><span class="pl-kos">(</span>
+  <span class="pl-pds">cache</span>: <span class="pl-kos">{</span> <span class="pl-pds">file</span>: <span class="pl-s">'tmp/link-checker/cache.json'</span><span class="pl-kos">,</span> <span class="pl-pds">ttl</span>: <span class="pl-c1">7</span> * <span class="pl-c1">24</span> * <span class="pl-c1">3600</span><span class="pl-kos">,</span> <span class="pl-pds">prune</span>: <span class="pl-c1">true</span> <span class="pl-kos">}</span>
+<span class="pl-kos">)</span></pre></div>
+<p dir="auto">Caching alone does not coalesce in-flight checks. With deduplication enabled, successful results remain reusable within that checker even after the persistent TTL expires. Cached successes do not replay historical redirect/retry events.</p>
+<div class="markdown-heading" dir="auto"><h4 tabindex="-1" class="heading-element" dir="auto">Logger</h4><a id="user-content-logger" class="anchor" aria-label="Permalink: Logger" href="#logger"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Pass your own logger.</p>
+<div class="highlight highlight-source-ruby notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="checker = LinkChecker::Net::HTTP::Checker.new(logger: Logger.new(STDOUT))"><pre><span class="pl-s1">checker</span> <span class="pl-c1">=</span> <span class="pl-v">LinkChecker</span>::<span class="pl-v">Net</span>::<span class="pl-c1">HTTP</span>::<span class="pl-v">Checker</span><span class="pl-kos">.</span><span class="pl-en">new</span><span class="pl-kos">(</span><span class="pl-pds">logger</span>: <span class="pl-v">Logger</span><span class="pl-kos">.</span><span class="pl-en">new</span><span class="pl-kos">(</span><span class="pl-c1">STDOUT</span><span class="pl-kos">)</span><span class="pl-kos">)</span></pre></div>
+<div class="markdown-heading" dir="auto"><h4 tabindex="-1" class="heading-element" dir="auto">User-Agent</h4><a id="user-content-user-agent" class="anchor" aria-label="Permalink: User-Agent" href="#user-agent"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Pass your own user-agent. Default is <code>Ruby Link Checker/x.y.z</code>.</p>
+<div class="highlight highlight-source-ruby notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="checker = LinkChecker::Net::HTTP::Checker.new(user_agent: 'Custom Agent/1.0')"><pre><span class="pl-s1">checker</span> <span class="pl-c1">=</span> <span class="pl-v">LinkChecker</span>::<span class="pl-v">Net</span>::<span class="pl-c1">HTTP</span>::<span class="pl-v">Checker</span><span class="pl-kos">.</span><span class="pl-en">new</span><span class="pl-kos">(</span><span class="pl-pds">user_agent</span>: <span class="pl-s">'Custom Agent/1.0'</span><span class="pl-kos">)</span></pre></div>
+<div class="markdown-heading" dir="auto"><h4 tabindex="-1" class="heading-element" dir="auto">Headers</h4><a id="user-content-headers" class="anchor" aria-label="Permalink: Headers" href="#headers"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Some sites reject or return errors (403, 404) to requests that look like bots. Pass additional headers to mimic a browser.</p>
+<div class="highlight highlight-source-ruby notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="checker = LinkChecker::Net::HTTP::Checker.new(
+  headers: {
+    'Accept' =&gt; 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+    'Accept-Language' =&gt; 'en-US,en;q=0.5',
+    'DNT' =&gt; '1'
+  }
+)"><pre><span class="pl-s1">checker</span> <span class="pl-c1">=</span> <span class="pl-v">LinkChecker</span>::<span class="pl-v">Net</span>::<span class="pl-c1">HTTP</span>::<span class="pl-v">Checker</span><span class="pl-kos">.</span><span class="pl-en">new</span><span class="pl-kos">(</span>
+  <span class="pl-pds">headers</span>: <span class="pl-kos">{</span>
+    <span class="pl-s">'Accept'</span> <span class="pl-c1">=&gt;</span> <span class="pl-s">'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'</span><span class="pl-kos">,</span>
+    <span class="pl-s">'Accept-Language'</span> <span class="pl-c1">=&gt;</span> <span class="pl-s">'en-US,en;q=0.5'</span><span class="pl-kos">,</span>
+    <span class="pl-s">'DNT'</span> <span class="pl-c1">=&gt;</span> <span class="pl-s">'1'</span>
+  <span class="pl-kos">}</span>
+<span class="pl-kos">)</span></pre></div>
+<p dir="auto">Set <code>host_headers</code> to add or replace headers for specific hosts, on top of the global <code>headers</code>. Keys are an exact host name (case-insensitive) or a <code>Regexp</code> matched against the lower-cased host. Every matching entry applies, in order, and replaces earlier values with the same case-insensitive name, including <code>User-Agent</code>.</p>
+<div class="highlight highlight-source-ruby notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="checker = LinkChecker::Typhoeus::Hydra::Checker.new(
+  host_headers: {
+    'www.npmjs.com' =&gt; { 'Accept' =&gt; 'text/html' },
+    'api.github.com' =&gt; { 'Authorization' =&gt; &quot;Bearer #{ENV.fetch('GITHUB_TOKEN')}&quot; },
+    /(\A|\.)medium\.com\z/ =&gt; { 'Cookie' =&gt; 'consent=1' }
+  }
+)"><pre><span class="pl-s1">checker</span> <span class="pl-c1">=</span> <span class="pl-v">LinkChecker</span>::<span class="pl-v">Typhoeus</span>::<span class="pl-v">Hydra</span>::<span class="pl-v">Checker</span><span class="pl-kos">.</span><span class="pl-en">new</span><span class="pl-kos">(</span>
+  <span class="pl-pds">host_headers</span>: <span class="pl-kos">{</span>
+    <span class="pl-s">'www.npmjs.com'</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">{</span> <span class="pl-s">'Accept'</span> <span class="pl-c1">=&gt;</span> <span class="pl-s">'text/html'</span> <span class="pl-kos">}</span><span class="pl-kos">,</span>
+    <span class="pl-s">'api.github.com'</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">{</span> <span class="pl-s">'Authorization'</span> <span class="pl-c1">=&gt;</span> <span class="pl-s">"Bearer <span class="pl-s1"><span class="pl-kos">#{</span><span class="pl-c1">ENV</span><span class="pl-kos">.</span><span class="pl-en">fetch</span><span class="pl-kos">(</span><span class="pl-s">'GITHUB_TOKEN'</span><span class="pl-kos">)</span><span class="pl-kos">}</span></span>"</span> <span class="pl-kos">}</span><span class="pl-kos">,</span>
+    <span class="pl-sr">/(<span class="pl-cce">\A</span>|<span class="pl-cce">\.</span>)medium<span class="pl-cce">\.</span>com<span class="pl-cce">\z</span>/</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">{</span> <span class="pl-s">'Cookie'</span> <span class="pl-c1">=&gt;</span> <span class="pl-s">'consent=1'</span> <span class="pl-kos">}</span>
+  <span class="pl-kos">}</span>
+<span class="pl-kos">)</span></pre></div>
+<p dir="auto">Host headers are chosen for each request from that request's own host, including every redirect hop, so a token configured for one host is never sent to a different host that it redirects to. Global <code>headers</code> are sent to every host, including redirect targets. The headers sent for a URL, global headers merged with its matching host headers, are part of its <a href="#deduplication">deduplication</a> and <a href="#caching">caching</a> identity: the cache file stores a hash of them, not the values themselves. Changing the host headers of one host only invalidates cached results for the URLs on the hosts it matches.</p>
+<div class="markdown-heading" dir="auto"><h3 tabindex="-1" class="heading-element" dir="auto">Global Configuration</h3><a id="user-content-global-configuration" class="anchor" aria-label="Permalink: Global Configuration" href="#global-configuration"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">All options can also be configured globally.</p>
+<div class="highlight highlight-source-ruby notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="LinkChecker.configure do |config|
+  config.user_agent = 'Custom Agent/1.0'
+  config.headers = { 'DNT' =&gt; '1' }
+  config.methods = ['HEAD', 'GET']
+  config.logger = ::Logger.new(STDOUT)
+end"><pre><span class="pl-v">LinkChecker</span><span class="pl-kos">.</span><span class="pl-en">configure</span> <span class="pl-k">do</span> |<span class="pl-s1">config</span>|
+  <span class="pl-s1">config</span><span class="pl-kos">.</span><span class="pl-en">user_agent</span> <span class="pl-c1">=</span> <span class="pl-s">'Custom Agent/1.0'</span>
+  <span class="pl-s1">config</span><span class="pl-kos">.</span><span class="pl-en">headers</span> <span class="pl-c1">=</span> <span class="pl-kos">{</span> <span class="pl-s">'DNT'</span> <span class="pl-c1">=&gt;</span> <span class="pl-s">'1'</span> <span class="pl-kos">}</span>
+  <span class="pl-s1">config</span><span class="pl-kos">.</span><span class="pl-en">methods</span> <span class="pl-c1">=</span> <span class="pl-kos">[</span><span class="pl-s">'HEAD'</span><span class="pl-kos">,</span> <span class="pl-s">'GET'</span><span class="pl-kos">]</span>
+  <span class="pl-s1">config</span><span class="pl-kos">.</span><span class="pl-en">logger</span> <span class="pl-c1">=</span> ::<span class="pl-v">Logger</span><span class="pl-kos">.</span><span class="pl-en">new</span><span class="pl-kos">(</span><span class="pl-c1">STDOUT</span><span class="pl-kos">)</span>
+<span class="pl-k">end</span></pre></div>
+<div class="markdown-heading" dir="auto"><h3 tabindex="-1" class="heading-element" dir="auto">Callbacks and Events</h3><a id="user-content-callbacks-and-events" class="anchor" aria-label="Permalink: Callbacks and Events" href="#callbacks-and-events"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Events enable processing of results as they become available.</p>
+<div class="highlight highlight-source-ruby notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="checker.on :complete do |result|
+  puts result # the final result of each link
+end
+
+checker.on :error, :failure do |result|
+  puts result # error or failure
+end"><pre><span class="pl-en">checker</span><span class="pl-kos">.</span><span class="pl-en">on</span> <span class="pl-pds">:complete</span> <span class="pl-k">do</span> |<span class="pl-s1">result</span>|
+  <span class="pl-en">puts</span> <span class="pl-s1">result</span> <span class="pl-c"># the final result of each link</span>
+<span class="pl-k">end</span>
+
+<span class="pl-en">checker</span><span class="pl-kos">.</span><span class="pl-en">on</span> <span class="pl-pds">:error</span><span class="pl-kos">,</span> <span class="pl-pds">:failure</span> <span class="pl-k">do</span> |<span class="pl-s1">result</span>|
+  <span class="pl-en">puts</span> <span class="pl-s1">result</span> <span class="pl-c"># error or failure</span>
+<span class="pl-k">end</span></pre></div>
+<p dir="auto">Some events fire once per attempt, others fire once per link with its final result. Subscribe to <code>:complete</code>, or to the outcome events, to report links: <code>:result</code> also fires for each redirect hop and for a failed <code>HEAD</code> that is followed by a <code>GET</code>, so treating every <code>:result</code> that isn't a success as a broken link reports redirects and fallbacks as broken.</p>
+<markdown-accessiblity-table><table>
+<thead>
+<tr>
+<th>Event</th>
+<th>Fires</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>:result</td>
+<td>Once per attempt</td>
+<td>A new response or error, including redirects and attempts that are retried or followed by another method.</td>
+</tr>
+<tr>
+<td>:redirect</td>
+<td>Once per redirect hop</td>
+<td>A redirect response that is being followed.</td>
+</tr>
+<tr>
+<td>:retry</td>
+<td>Once per retry</td>
+<td>A request is being retried on failure or error.</td>
+</tr>
+<tr>
+<td>:success</td>
+<td>Once per link (final)</td>
+<td>A valid URL, usually a 2xx response from the server.</td>
+</tr>
+<tr>
+<td>:failure</td>
+<td>Once per link (final)</td>
+<td>A failed URL, usually a 4xx or a 5xx response from the server.</td>
+</tr>
+<tr>
+<td>:blocked</td>
+<td>Once per link (final)</td>
+<td>A URL blocked by bot protection, see <a href="#blocked-results">Blocked Results</a>.</td>
+</tr>
+<tr>
+<td>:error</td>
+<td>Once per link (final)</td>
+<td>An error, such as an invalid URL or a network timeout.</td>
+</tr>
+<tr>
+<td>:complete</td>
+<td>Once per link (final)</td>
+<td>The final result, after the outcome event, whatever the outcome.</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<p dir="auto">Exactly one of <code>:success</code>, <code>:failure</code>, <code>:blocked</code>, or <code>:error</code> fires for each checked link, followed by <code>:complete</code> with the same result. For example, checking a URL that redirects once to a page that answers <code>HEAD</code> with 405 and <code>GET</code> with 200 publishes the following events, in order.</p>
+<markdown-accessiblity-table><table>
+<thead>
+<tr>
+<th>Event</th>
+<th>Method</th>
+<th>Code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>:result</td>
+<td>HEAD</td>
+<td>301</td>
+</tr>
+<tr>
+<td>:redirect</td>
+<td>HEAD</td>
+<td>301</td>
+</tr>
+<tr>
+<td>:result</td>
+<td>HEAD</td>
+<td>405</td>
+</tr>
+<tr>
+<td>:result</td>
+<td>GET</td>
+<td>301</td>
+</tr>
+<tr>
+<td>:redirect</td>
+<td>GET</td>
+<td>301</td>
+</tr>
+<tr>
+<td>:result</td>
+<td>GET</td>
+<td>200</td>
+</tr>
+<tr>
+<td>:success</td>
+<td>GET</td>
+<td>200</td>
+</tr>
+<tr>
+<td>:complete</td>
+<td>GET</td>
+<td>200</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<p dir="auto">Cache hits publish <code>:result</code>, <code>:success</code>, and <code>:complete</code>. With <a href="#deduplication">deduplication</a>, every submission of a URL receives its own copy of each event.</p>
+<p dir="auto">Events are called with results, which contain the following properties.</p>
+<markdown-accessiblity-table><table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>:url</td>
+<td>The original URL before redirects.</td>
+</tr>
+<tr>
+<td>:result_url</td>
+<td>The last URL, different from <code>url</code> in case of redirects.</td>
+</tr>
+<tr>
+<td>:method</td>
+<td>The result HTTP method.</td>
+</tr>
+<tr>
+<td>:code</td>
+<td>HTTP error code.</td>
+</tr>
+<tr>
+<td>:request_headers</td>
+<td>Request headers.</td>
+</tr>
+<tr>
+<td>:redirect_to</td>
+<td>A redirect URL in case of redirects.</td>
+</tr>
+<tr>
+<td>:error</td>
+<td>A raised error in case of errors.</td>
+</tr>
+<tr>
+<td>:error_type</td>
+<td><code>:timeout</code>, <code>:connection</code>, or <code>:other</code> for errors; otherwise <code>nil</code>.</td>
+</tr>
+<tr>
+<td>:response_headers</td>
+<td>Response headers, accessible using <code>[]</code>.</td>
+</tr>
+<tr>
+<td>:cached?</td>
+<td>Whether this result was reused from a successful check.</td>
+</tr>
+<tr>
+<td>:blocked?</td>
+<td>Whether this final result was reported as blocked.</td>
+</tr>
+<tr>
+<td>:redirects</td>
+<td>The redirect hops that led to this result, see <a href="#redirects">Redirects</a>.</td>
+</tr>
+<tr>
+<td>:permanent_redirect?</td>
+<td>Whether any of those hops was a permanent redirect (301 or 308).</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<p dir="auto">| :outcome          | <code>:success</code>, <code>:failure</code>, <code>:blocked</code>, or <code>:error</code> for a final result, <code>:redirect</code> for a redirect hop. |
+| :reason           | A stable explanation of the outcome, see below.                  |
+| :to_h             | A serializable summary of the result, see below.                 |</p>
+<p dir="auto"><code>result.reason</code> is one of <code>HTTP &lt;status&gt;</code> (such as <code>HTTP 404</code> or <code>HTTP 403</code>), <code>&lt;name&gt; challenge (HTTP &lt;status&gt;)</code> for an unsuccessful response that carries a known bot challenge (such as <code>Cloudflare challenge (HTTP 403)</code>), <code>Timeout</code>, <code>Connection error</code>, <code>Redirect loop</code>, <code>Too many redirects</code>, <code>Invalid URL</code>, or <code>Error (&lt;class name&gt;)</code> for other errors.</p>
+<p dir="auto"><code>result.to_h</code> returns a hash with the <code>url</code>, <code>result_url</code>, <code>method</code>, <code>code</code> (an integer, or <code>nil</code> for errors), <code>outcome</code>, <code>reason</code>, <code>redirects</code> (each with <code>url</code>, <code>code</code>, and <code>to</code>), <code>permanent_redirect</code>, <code>blocked</code>, <code>challenge</code> (the name of a detected bot challenge, such as <code>Cloudflare</code>, or <code>nil</code>), <code>cached</code>, <code>error</code> (the error message), <code>error_type</code>, and the <code>options</code> passed to <code>check</code>. It's suitable for JSON reports when those options are.</p>
+<div class="highlight highlight-source-ruby notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="checker.on :complete do |result|
+  puts JSON.generate(result.to_h) unless result.success?
+end"><pre><span class="pl-en">checker</span><span class="pl-kos">.</span><span class="pl-en">on</span> <span class="pl-pds">:complete</span> <span class="pl-k">do</span> |<span class="pl-s1">result</span>|
+  <span class="pl-en">puts</span> <span class="pl-c1">JSON</span><span class="pl-kos">.</span><span class="pl-en">generate</span><span class="pl-kos">(</span><span class="pl-s1">result</span><span class="pl-kos">.</span><span class="pl-en">to_h</span><span class="pl-kos">)</span> <span class="pl-k">unless</span> <span class="pl-s1">result</span><span class="pl-kos">.</span><span class="pl-en">success?</span>
+<span class="pl-k">end</span></pre></div>
+<p dir="auto">See <a href="/dblock/ruby-link-checker/blob/main/lib/ruby-link-checker/result.rb">result.rb</a> for more details.</p>
+<div class="markdown-heading" dir="auto"><h2 tabindex="-1" class="heading-element" dir="auto">Benchmarks</h2><a id="user-content-benchmarks" class="anchor" aria-label="Permalink: Benchmarks" href="#benchmarks"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">See <a href="/dblock/ruby-link-checker/blob/main/benchmarks/check.rb">benchmarks/check.rb</a> for a script comparing the performance of the three checkers (<code>LinkChecker::Net::HTTP</code>, <code>LinkChecker::Typhoeus::Hydra</code>, and <code>LinkChecker::Async::HTTP</code>) against a fixed set of URLs.</p>
+<div class="snippet-clipboard-content notranslate position-relative overflow-auto" data-snippet-clipboard-copy-content="bundle exec ruby -Ilib benchmarks/check.rb"><pre class="notranslate"><code>bundle exec ruby -Ilib benchmarks/check.rb
+</code></pre></div>
+<p dir="auto">Anecdotal results show <code>LinkChecker::Async::HTTP</code> using significantly less CPU time than <code>LinkChecker::Typhoeus::Hydra</code> (both concurrent checkers), while wall-clock time is comparable between the two and depends on timeouts and the responsiveness of the URLs being checked. <code>LinkChecker::Net::HTTP</code> checks links sequentially and is significantly slower in wall-clock time for large batches of URLs; it's commented out by default in the script.</p>
+<div class="markdown-heading" dir="auto"><h2 tabindex="-1" class="heading-element" dir="auto">Contributing</h2><a id="user-content-contributing" class="anchor" aria-label="Permalink: Contributing" href="#contributing"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">You're encouraged to contribute to ruby-link-checker. See <a href="/dblock/ruby-link-checker/blob/main/CONTRIBUTING.md">CONTRIBUTING</a> for details, <a href="/dblock/ruby-link-checker/blob/main/CHANGELOG.md">CHANGELOG</a> for changes, <a href="/dblock/ruby-link-checker/blob/main/UPGRADING.md">UPGRADING</a> for upgrade instructions, and <a href="/dblock/ruby-link-checker/blob/main/RELEASING.md">RELEASING</a> for how releases are made.</p>
+<div class="markdown-heading" dir="auto"><h2 tabindex="-1" class="heading-element" dir="auto">Copyright and License</h2><a id="user-content-copyright-and-license" class="anchor" aria-label="Permalink: Copyright and License" href="#copyright-and-license"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Copyright (c) Daniel Doubrovkine and <a href="/dblock/ruby-link-checker/blob/main/CHANGELOG.md">Contributors</a>.</p>
+<p dir="auto">This project is licensed under the <a href="/dblock/ruby-link-checker/blob/main/LICENSE.md">MIT License</a>.</p>
+</article>

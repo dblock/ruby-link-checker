@@ -49,6 +49,35 @@ describe LinkChecker::Config do
         end
       end
 
+      context 'check_fragments' do
+        it 'is enabled by default' do
+          expect(LinkChecker.config.check_fragments).to be true
+        end
+
+        it 'requires a boolean' do
+          message = 'Invalid check_fragments: yes'
+          expect { LinkChecker.config.check_fragments = 'yes' }.to raise_error ArgumentError, message
+        end
+      end
+
+      context 'fragments_to_skip' do
+        it 'skips GitHub source line anchors by default' do
+          expect(LinkChecker.config.fragments_to_skip).to eq LinkChecker::Config::DEFAULT_FRAGMENTS_TO_SKIP
+        end
+
+        it 'treats nil as no fragments to skip' do
+          LinkChecker.config.fragments_to_skip = nil
+          expect(LinkChecker.config.fragments_to_skip).to eq({})
+        end
+
+        it 'rejects invalid patterns' do
+          expect { LinkChecker.config.fragments_to_skip = { 'https://www.example.org/' => 1 } }.to raise_error(
+            ArgumentError, /Invalid fragments to skip/
+          )
+          expect { LinkChecker.config.fragments_to_skip = ['top'] }.to raise_error ArgumentError
+        end
+      end
+
       context 'host_headers' do
         it 'treats nil as no host headers' do
           LinkChecker.config.host_headers = nil

@@ -1,5 +1,21 @@
 # Upgrading ruby-link-checker
 
+## Upgrading to 0.7.0
+
+### Fragments
+
+Links with a `#fragment` are now requested with `GET` instead of `HEAD`, and fail when the page has no element with that `id` or `<a>` element with that `name`. These failures have `missing_fragment? == true` and the fragment in `missing_fragment`, publish `:failure`, and are collected in `results[:failure]`. GitHub source line anchors such as `#L10` are skipped by default, and pages that aren't HTML pass.
+
+Skip fragments whose anchors are added by JavaScript with `fragments_to_skip`, or restore the previous behavior, which ignored fragments:
+
+```ruby
+LinkChecker.configure do |config|
+  config.check_fragments = false
+end
+```
+
+See [Fragments](README.md#fragments) for details.
+
 ## Upgrading to 0.6.0
 
 ### Blocked Results

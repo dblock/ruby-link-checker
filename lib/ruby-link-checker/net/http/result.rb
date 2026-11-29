@@ -30,6 +30,10 @@ module LinkChecker
           request
         end
 
+        def body
+          response&.body
+        end
+
         def response_headers
           response || {}
         end
@@ -46,7 +50,7 @@ module LinkChecker
           [301, 302, 303, 307, 308].include?(code)
         end
 
-        def success?
+        def http_success?
           return false unless response
 
           code >= 200 && code <= 299

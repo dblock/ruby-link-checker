@@ -202,6 +202,7 @@ RSpec/SpecFilePathFormat:
     - 'spec/ruby-link-checker/checker_spec.rb'
     - 'spec/ruby-link-checker/config_spec.rb'
     - 'spec/ruby-link-checker/errors/redirect_loop_error_spec.rb'
+    - 'spec/ruby-link-checker/html_spec.rb'
     - 'spec/ruby-link-checker/net/http/checker_spec.rb'
     - 'spec/ruby-link-checker/result_error_spec.rb'
     - 'spec/ruby-link-checker/result_spec.rb'

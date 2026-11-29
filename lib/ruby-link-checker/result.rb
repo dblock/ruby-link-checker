@@ -5,6 +5,8 @@ module LinkChecker
   class Result
     attr_accessor :uri, :result_uri, :method, :options, :checker
     attr_writer :cached, :blocked, :redirects
+    # The fragment that the final page doesn't contain, without the leading #, or nil.
+    attr_accessor :missing_fragment
 
     def initialize(current_uri, method, original_uri, options = {})
       @uri = original_uri
@@ -13,8 +15,41 @@ module LinkChecker
       @options = options
     end
 
+    # Whether the final response succeeded and, when a fragment was checked, the page contains it.
     def success?
+      http_success? && !missing_fragment?
+    end
+
+    # Whether the final response had a 2xx status.
+    def http_success?
       false
+    end
+
+    # Whether a checked fragment was missing from the final page.
+    def missing_fragment?
+      !missing_fragment.nil?
+    end
+
+    # The response body, when it was read.
+    def body
+      nil
+    end
+
+    # The media type and parameters of the response, such as "text/html; charset=utf-8", or nil.
+    def content_type
+      Array(response_headers['Content-Type'] || response_headers['content-type']).first
+    end
+
+    # Whether the body of a successful GET was read, so that the page's fragment targets are known.
+    def body_checked?
+      http_success? && method.to_s.casecmp?('GET')
+    end
+
+    # The ids and <a> names of a successful HTML page, or nil when the body wasn't read or isn't HTML.
+    def anchors
+      return @anchors if defined?(@anchors)
+
+      @anchors = body_checked? && HTML.html?(content_type) ? HTML.anchors(body).freeze : nil
     end
 
     def cached?
@@ -112,6 +147,8 @@ module LinkChecker
 
     # A stable, human-readable explanation of the outcome, such as "HTTP 404" or "Cloudflare challenge (HTTP 403)".
     def reason
+      return "Missing fragment ##{missing_fragment} (HTTP #{code})" if missing_fragment?
+
       name = challenge unless success?
       name ? "#{name} challenge (HTTP #{code})" : "HTTP #{code}"
     end
@@ -132,6 +169,7 @@ module LinkChecker
         cached: cached?,
         error: error&.message,
         error_type: error_type,
+        missing_fragment: missing_fragment,
         options: options
       }
     end
@@ -148,7 +186,8 @@ module LinkChecker
                  else
                    'ERROR'
                  end
-      "#{method} #{uri}#{result_uri == uri ? nil : ' (' + result_uri.to_s + ')'} : #{status_s} (#{code})"
+      fragment_s = ", missing fragment ##{missing_fragment}" if missing_fragment?
+      "#{method} #{uri}#{result_uri == uri ? nil : ' (' + result_uri.to_s + ')'} : #{status_s} (#{code}#{fragment_s})"
     end
   end
 
