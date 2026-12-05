@@ -9,9 +9,9 @@ gem 'rake'
 group :development, :test do
   gem 'commonmarker', '~> 2.10', require: false
   gem 'danger', '>= 9.6.2'
-  gem 'danger-changelog', '0.8.0'
+  gem 'danger-changelog', '0.10.1'
   gem 'danger-pr-comment'
-  gem 'danger-toc', '0.2.0'
+  gem 'danger-toc', '0.3.0'
   gem 'rspec', '~> 3.0'
   gem 'rubocop', '~> 1.0'
   gem 'rubocop-rake'

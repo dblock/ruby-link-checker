@@ -1,5 +1,6 @@
 ### 0.7.1 (Next)
 
+* [#66](https://github.com/dblock/ruby-link-checker/pull/66): Updated danger-changelog to 0.10.1 and danger-toc to 0.3.0 - [@dblock](https://github.com/dblock).
 * Your contribution here.
 
 ### 0.7.0 (2026/11/29)
