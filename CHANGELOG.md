@@ -2,6 +2,9 @@
 
 * [#66](https://github.com/dblock/ruby-link-checker/pull/66): Updated danger-changelog to 0.10.1 and danger-toc to 0.3.0 - [@dblock](https://github.com/dblock).
 * [#67](https://github.com/dblock/ruby-link-checker/pull/67): Updated the danger-pr-comment workflows to 0.3.0 - [@dblock](https://github.com/dblock).
+* [#69](https://github.com/dblock/ruby-link-checker/pull/69): Pinned GitHub Actions to commit SHAs, and set up Dependabot to update ruby-gem-release and its release workflow in one pull request - [@dblock](https://github.com/dblock).
+* [#69](https://github.com/dblock/ruby-link-checker/pull/69): Updated danger-pr-comment to 0.4.0 - [@dblock](https://github.com/dblock).
+* [#69](https://github.com/dblock/ruby-link-checker/pull/69): Upgraded ruby-gem-release to 0.12.0 - [@dblock](https://github.com/dblock).
 * Your contribution here.
 
 ### 0.7.0 (2026/11/29)
